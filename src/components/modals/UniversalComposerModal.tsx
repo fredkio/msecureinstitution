@@ -13,8 +13,15 @@ import {
   FileSpreadsheet,
   X,
   Lock,
-  Plus
+  Plus,
+  Landmark
 } from 'lucide-react';
+import {
+  DOMESTIC_BANK_ROUTINGS,
+  generateNibssSessionId,
+  validateNuban,
+  amountToNairaWords
+} from '../../utils/domesticMessageFormatter';
 
 export const UniversalComposerModal: React.FC = () => {
   const {
@@ -31,10 +38,11 @@ export const UniversalComposerModal: React.FC = () => {
     createTradeTicket,
     createRFQ,
     createCorrespondence,
+    createExchangeMessage,
     chatThreads
   } = useInstitution();
 
-  const [activeTab, setActiveTab] = useState<'message' | 'chat' | 'case' | 'trade' | 'rfq' | 'correspondence'>('message');
+  const [activeTab, setActiveTab] = useState<'message' | 'domestic' | 'chat' | 'case' | 'trade' | 'rfq' | 'correspondence'>('message');
 
   // Common 3-Step Hierarchy Form States
   const [recipientInstId, setRecipientInstId] = useState<InstitutionId>('SUMMIT_BANK');
@@ -51,6 +59,16 @@ export const UniversalComposerModal: React.FC = () => {
   const [yieldRate, setYieldRate] = useState('18.45');
   const [amountNgn, setAmountNgn] = useState('1500000000');
   const [settlementDate, setSettlementDate] = useState('2026-08-31');
+
+  // Domestic Transfer States
+  const [domesticMsgType, setDomesticMsgType] = useState<'DOM-NIP' | 'DOM-RTGS' | 'DOM-NEFT' | 'DOM-TSA'>('DOM-NIP');
+  const [domesticAmount, setDomesticAmount] = useState('15000000.00');
+  const [originatorNuban, setOriginatorNuban] = useState('1092837465');
+  const [originatorBvn, setOriginatorBvn] = useState('22193847561');
+  const [beneficiaryNuban, setBeneficiaryNuban] = useState('0129384756');
+  const [beneficiaryBvn, setBeneficiaryBvn] = useState('22847593021');
+  const [beneficiaryName, setBeneficiaryName] = useState('Africa Logistics Corp');
+  const [domesticNarration, setDomesticNarration] = useState('Vendor Contractor Interim Settlement / Project Ref 9042');
 
   // Target Bank details
   const selectedTargetInst = INITIAL_INSTITUTIONS[recipientInstId];
@@ -89,6 +107,34 @@ export const UniversalComposerModal: React.FC = () => {
         subject: subject || 'Institutional Interbank Inquiry',
         body: body || 'Official bilateral communication from ' + activeInstitution.legalName,
         priority
+      });
+      closeComposer();
+    } else if (activeTab === 'domestic') {
+      const origRouting = DOMESTIC_BANK_ROUTINGS[activeInstitution.id] || { cbnCode: '011', sortCode: '011151003', name: activeInstitution.displayName };
+      const destRouting = DOMESTIC_BANK_ROUTINGS[recipientInstId] || { cbnCode: '058', sortCode: '058152014', name: 'Summit Bank Plc' };
+      createExchangeMessage({
+        type: domesticMsgType,
+        protocol: 'DOMESTIC',
+        counterpartyInstitutionId: recipientInstId,
+        counterpartyInstitutionName: selectedTargetInst?.displayName || 'Counterparty Bank',
+        currency: 'NGN',
+        amount: parseFloat(domesticAmount) || 0,
+        sendingCustomerName: activeInstitution.legalName,
+        sendingAccountNo: originatorNuban,
+        beneficiaryCustomerName: beneficiaryName,
+        beneficiaryAccountNo: beneficiaryNuban,
+        originatorNuban,
+        originatorBvn,
+        beneficiaryNuban,
+        beneficiaryBvn,
+        originatorBankCode: origRouting.cbnCode,
+        beneficiaryBankCode: destRouting.cbnCode,
+        nibssSessionId: generateNibssSessionId(origRouting.cbnCode),
+        channelCode: '2-INTERNET',
+        narration: domesticNarration || subject || 'Domestic Interbank Electronic Transfer',
+        feeBearer: 'SHA',
+        settlementSession: 'NIP-REALTIME-01',
+        stampDutyApplicable: true
       });
       closeComposer();
     } else if (activeTab === 'chat') {
@@ -153,17 +199,17 @@ export const UniversalComposerModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-white border border-slate-200 rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-[#05362a] flex items-center justify-center font-bold">
-              <Plus className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center text-[#05362a]">
+              <Plus className="w-4 h-4 stroke-[3]" />
             </div>
             <div>
-              <h2 className="font-extrabold text-sm text-slate-900">Initiate Network Action</h2>
-              <p className="text-[11px] text-slate-500">Dispatch verified institutional communication or transaction</p>
+              <h3 className="font-extrabold text-base text-slate-950">New Institutional Action / Mandate</h3>
+              <p className="text-xs text-slate-500">Initiate sovereign communication or transaction</p>
             </div>
           </div>
           <button
@@ -178,6 +224,7 @@ export const UniversalComposerModal: React.FC = () => {
         <div className="flex bg-slate-50 p-1.5 border-b border-slate-200 text-xs font-semibold gap-1">
           {[
             { id: 'message', label: 'Message' },
+            { id: 'domestic', label: '🇳🇬 Domestic Transfer' },
             { id: 'chat', label: 'Chat' },
             { id: 'case', label: 'Case' },
             { id: 'trade', label: 'Trade Ticket' },
@@ -187,7 +234,7 @@ export const UniversalComposerModal: React.FC = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`flex-1 py-2 rounded-xl text-center transition cursor-pointer ${
+              className={`flex-1 py-2 rounded-xl text-center transition cursor-pointer text-[11px] ${
                 activeTab === tab.id
                   ? 'bg-white text-slate-950 font-bold shadow-xs border border-slate-200/80'
                   : 'text-slate-500 hover:text-slate-900'
@@ -257,6 +304,98 @@ export const UniversalComposerModal: React.FC = () => {
             </div>
           </div>
 
+          {/* Domestic Transfer Fields */}
+          {activeTab === 'domestic' && (
+            <div className="p-4 bg-emerald-50/60 border border-emerald-200 rounded-2xl space-y-3">
+              <div className="flex items-center justify-between border-b border-emerald-200 pb-2">
+                <span className="font-bold text-emerald-950 text-xs flex items-center gap-1.5">
+                  <Landmark className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>Domestic Sovereign Direct Credit (NIP / RTGS)</span>
+                </span>
+                <span className="text-[10px] font-mono font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
+                  CBN Scheme
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-700 font-semibold mb-1 text-[11px]">Transfer Standard</label>
+                  <select
+                    value={domesticMsgType}
+                    onChange={(e) => setDomesticMsgType(e.target.value as any)}
+                    className="w-full bg-white border border-slate-300 rounded-xl p-2 text-slate-900 font-bold"
+                  >
+                    <option value="DOM-NIP">DOM-NIP — NIBSS Instant Payment</option>
+                    <option value="DOM-RTGS">DOM-RTGS — CBN RTGS (pacs.008)</option>
+                    <option value="DOM-NEFT">DOM-NEFT — Domestic ACH Batch</option>
+                    <option value="DOM-TSA">DOM-TSA — TSA Treasury Mandate</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-slate-700 font-semibold mb-1 text-[11px]">Amount (NGN ₦)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={domesticAmount}
+                    onChange={(e) => setDomesticAmount(e.target.value)}
+                    className="w-full bg-white border border-slate-300 rounded-xl p-2 text-slate-900 font-mono font-bold"
+                  />
+                </div>
+              </div>
+
+              <div className="p-2 bg-emerald-100/60 rounded-lg text-[10px] text-emerald-900 font-semibold font-mono">
+                {amountToNairaWords(parseFloat(domesticAmount) || 0)}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-700 font-semibold mb-1 text-[11px]">Originator NUBAN (10 Digits)</label>
+                  <input
+                    type="text"
+                    maxLength={10}
+                    value={originatorNuban}
+                    onChange={(e) => setOriginatorNuban(e.target.value.replace(/\D/g, ''))}
+                    className="w-full bg-white border border-slate-300 rounded-xl p-2 text-slate-900 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-700 font-semibold mb-1 text-[11px]">Beneficiary NUBAN (10 Digits)</label>
+                  <input
+                    type="text"
+                    maxLength={10}
+                    value={beneficiaryNuban}
+                    onChange={(e) => setBeneficiaryNuban(e.target.value.replace(/\D/g, ''))}
+                    className="w-full bg-white border border-slate-300 rounded-xl p-2 text-slate-900 font-mono font-bold"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1 text-[11px]">Beneficiary Name</label>
+                <input
+                  type="text"
+                  value={beneficiaryName}
+                  onChange={(e) => setBeneficiaryName(e.target.value)}
+                  placeholder="Target Beneficiary Customer Name"
+                  className="w-full bg-white border border-slate-300 rounded-xl p-2 text-slate-900 font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1 text-[11px]">Mandatory Payment Narration</label>
+                <input
+                  type="text"
+                  value={domesticNarration}
+                  onChange={(e) => setDomesticNarration(e.target.value)}
+                  placeholder="e.g. Contractor Settlement / Invoice 9042"
+                  className="w-full bg-white border border-slate-300 rounded-xl p-2 text-slate-900"
+                />
+              </div>
+            </div>
+          )}
+
           {/* Trade / RFQ Fields */}
           {(activeTab === 'trade' || activeTab === 'rfq') && (
             <div className="p-4 bg-emerald-50/50 border border-emerald-200 rounded-2xl space-y-3">
@@ -314,7 +453,7 @@ export const UniversalComposerModal: React.FC = () => {
           )}
 
           {/* Subject Line */}
-          {activeTab !== 'chat' && activeTab !== 'trade' && (
+          {activeTab !== 'chat' && activeTab !== 'trade' && activeTab !== 'domestic' && (
             <div>
               <label className="block text-slate-700 font-semibold mb-1">Subject / Mandate Title</label>
               <input
@@ -332,18 +471,20 @@ export const UniversalComposerModal: React.FC = () => {
           )}
 
           {/* Content / Body Markdown */}
-          <div>
-            <label className="block text-slate-700 font-semibold mb-1">
-              {activeTab === 'chat' ? 'Initial Chat Message' : 'Official Communication Body'}
-            </label>
-            <textarea
-              rows={4}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              placeholder="Type formal message or instructions..."
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-900 focus:outline-none focus:border-[#05362a]"
-            />
-          </div>
+          {activeTab !== 'domestic' && (
+            <div>
+              <label className="block text-slate-700 font-semibold mb-1">
+                {activeTab === 'chat' ? 'Initial Chat Message' : 'Official Communication Body'}
+              </label>
+              <textarea
+                rows={4}
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                placeholder="Type formal message or instructions..."
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-900 focus:outline-none focus:border-[#05362a]"
+              />
+            </div>
+          )}
 
           {/* Footer Actions */}
           <div className="flex items-center justify-between pt-3 border-t border-slate-100">

@@ -38,6 +38,7 @@ import {
   INITIAL_DELEGATIONS,
   INITIAL_SENSITIVE_REQUESTS
 } from '../data/mockData';
+import { createNigerianSovereignMessage } from '../utils/nigerianSovereignFormatter';
 
 export interface NotificationToast {
   id: string;
@@ -174,6 +175,18 @@ interface InstitutionContextType {
   rejectTradeAmendment: (tradeId: string, reason: string) => void;
 
   // Governance & Admin Actions
+  broadcastCircular: (circular: {
+    subject: string;
+    channel: 'Email' | 'Notification' | 'SMS';
+    targetRoles: { mdCeo: boolean; compliance: boolean; info: boolean; operations?: boolean; treasury?: boolean };
+    targetScope: 'ALL_INSTITUTIONS' | 'COMMERCIAL_BANKS' | 'OFI_ONLY' | 'GOVERNMENT_ENTITIES' | 'SPECIFIC_ORGS';
+    selectedOrgIds?: InstitutionId[];
+    priority: 'CRITICAL' | 'HIGH' | 'STANDARD';
+    referenceNumber?: string;
+    contentMarkdown: string;
+    requiresAcknowledgement?: boolean;
+    attachmentName?: string;
+  }) => string;
   acknowledgeNotice: (noticeId: string) => void;
   submitDataFiling: (submissionId: string) => void;
   createDelegation: (delegation: Partial<DelegatedAuthority>) => void;
@@ -195,7 +208,7 @@ export const InstitutionProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [activeInstitutionId, setActiveInstitutionId] = useState<InstitutionId>('MERIDIAN_BANK');
   const [activePersonaId, setActivePersonaId] = useState<PersonaId>('tunde_adebayo');
   const [activeView, setActiveView] = useState<ServiceModule>('home');
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(true);
 
   const loginWithOtp = (email: string, otp: string): boolean => {
     if (otp !== '999999') {
@@ -203,13 +216,16 @@ export const InstitutionProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
 
     const lower = email.toLowerCase();
-    if (lower.includes('summit')) {
+    if (lower.includes('cbn') || lower.includes('obembe')) {
+      setActiveInstitutionId('CBN');
+      setActivePersonaId('david_obembe');
+    } else if (lower.includes('summit')) {
       setActiveInstitutionId('SUMMIT_BANK');
       setActivePersonaId('ngozi_umeh');
     } else if (lower.includes('horizon')) {
       setActiveInstitutionId('HORIZON_MFB');
       setActivePersonaId('mary_okoye');
-    } else if (lower.includes('frsa') || lower.includes('cbn') || lower.includes('mda')) {
+    } else if (lower.includes('frsa') || lower.includes('mda')) {
       setActiveInstitutionId('FRSA');
       setActivePersonaId('grace_mohammed');
     } else {
@@ -246,8 +262,170 @@ export const InstitutionProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [formalMessages, setFormalMessages] = useState<FormalMessage[]>(INITIAL_FORMAL_MESSAGES);
   const [exchangeMessages, setExchangeMessages] = useState<ExchangeMessage[]>([
     {
+      id: 'NSM-100-20260913-88219A',
+      type: 'NSM-100',
+      standard: 'NIGERIAN_SOVEREIGN_NSMS',
+      protocol: 'SOVEREIGN_NSMS',
+      direction: 'OUT',
+      counterpartyInstitutionId: 'SUMMIT_BANK',
+      counterpartyInstitutionName: 'Summit Bank Plc',
+      currency: 'NGN',
+      amount: 25000000.00,
+      sendingCustomerName: 'Dangote Cement Plc',
+      sendingAccountNo: '1092837465',
+      beneficiaryCustomerName: 'Julius Berger Nigeria Plc',
+      beneficiaryAccountNo: '0129384756',
+      processingRole: 'ORIGINATING_DESK',
+      status: 'Authorized',
+      date: '9/13/2026',
+      createdBy: 'Tunde Adebayo',
+      originatorNuban: '1092837465',
+      originatorBvn: '22193847561',
+      beneficiaryNuban: '0129384756',
+      beneficiaryBvn: '22847593021',
+      originatorBankCode: '011',
+      beneficiaryBankCode: '058',
+      nibssSessionId: '999011260913190500000192837465',
+      channelCode: '02-INTERBANK_PORTAL',
+      narration: 'Interbank Capital Projects Milestone Payment Ref 9042',
+      feeBearer: 'SHA',
+      settlementSession: 'NIP-REALTIME-01',
+      stampDutyApplicable: true,
+      sovereignPayload: createNigerianSovereignMessage({
+        messageType: 'NSM-100',
+        originatorCbnCode: '011',
+        originatorSortCode: '011151003',
+        originatorName: 'Meridian Bank Plc',
+        destinationCbnCode: '058',
+        destinationSortCode: '058152014',
+        destinationName: 'Summit Bank Plc',
+        amount: 25000000.00,
+        currency: 'NGN',
+        originatorNuban: '1092837465',
+        originatorBvn: '22193847561',
+        beneficiaryName: 'Julius Berger Nigeria Plc',
+        beneficiaryNuban: '0129384756',
+        beneficiaryBvn: '22847593021',
+        narration: 'Interbank Capital Projects Milestone Payment Ref 9042',
+        makerName: 'Tunde Adebayo'
+      })
+    },
+    {
+      id: 'NSM-300-20260913-9081C4',
+      type: 'NSM-300',
+      standard: 'NIGERIAN_SOVEREIGN_NSMS',
+      protocol: 'SOVEREIGN_NSMS',
+      direction: 'OUT',
+      counterpartyInstitutionId: 'FRSA',
+      counterpartyInstitutionName: 'Federal Revenue Services Agency (TSA)',
+      currency: 'NGN',
+      amount: 185000000.00,
+      sendingCustomerName: 'Meridian Commercial Corporate Tax Pool',
+      sendingAccountNo: '1002938475',
+      beneficiaryCustomerName: 'CBN FGN Sub-Treasury TSA Account',
+      beneficiaryAccountNo: '0010000014',
+      processingRole: 'ORIGINATING_DESK',
+      status: 'Authorized',
+      date: '9/13/2026',
+      createdBy: 'Ibrahim Musa',
+      originatorNuban: '1002938475',
+      originatorBvn: '22193847561',
+      beneficiaryNuban: '0010000014',
+      beneficiaryBvn: '22999000112',
+      originatorBankCode: '011',
+      beneficiaryBankCode: '001',
+      nibssSessionId: '999011260913190800000100293847',
+      channelCode: '04-CBN_RTGS_GATEWAY',
+      narration: 'Monthly Federal Corporate Income Tax Remittance Mandate',
+      feeBearer: 'OUR',
+      settlementSession: 'TSA-DAILY-CLEARING',
+      stampDutyApplicable: false,
+      sovereignPayload: createNigerianSovereignMessage({
+        messageType: 'NSM-300',
+        originatorCbnCode: '011',
+        originatorSortCode: '011151003',
+        originatorName: 'Meridian Bank Plc',
+        destinationCbnCode: '001',
+        destinationSortCode: '001000001',
+        destinationName: 'Federal Revenue Services Agency (TSA)',
+        amount: 185000000.00,
+        currency: 'NGN',
+        originatorNuban: '1002938475',
+        originatorBvn: '22193847561',
+        beneficiaryName: 'CBN FGN Sub-Treasury TSA Account',
+        beneficiaryNuban: '0010000014',
+        beneficiaryBvn: '22999000112',
+        narration: 'Monthly Federal Corporate Income Tax Remittance Mandate',
+        makerName: 'Ibrahim Musa'
+      })
+    },
+    {
+      id: 'DOM-NIP-20260913-891A4B',
+      type: 'DOM-NIP',
+      standard: 'DOMESTIC_NIP',
+      protocol: 'DOMESTIC',
+      direction: 'OUT',
+      counterpartyInstitutionId: 'SUMMIT_BANK',
+      counterpartyInstitutionName: 'Summit Bank Plc',
+      currency: 'NGN',
+      amount: 15000000.00,
+      sendingCustomerName: 'Dangote Industries Ltd',
+      sendingAccountNo: '1092837465',
+      beneficiaryCustomerName: 'Africa Logistics Corp',
+      beneficiaryAccountNo: '0129384756',
+      processingRole: 'ORIGINATING_DESK',
+      status: 'Authorized',
+      date: '9/13/2026',
+      createdBy: 'Tunde Adebayo',
+      originatorNuban: '1092837465',
+      originatorBvn: '22193847561',
+      beneficiaryNuban: '0129384756',
+      beneficiaryBvn: '22847593021',
+      originatorBankCode: '011',
+      beneficiaryBankCode: '058',
+      nibssSessionId: '999011260913190500000192837465',
+      channelCode: '02-INTERBANK_PORTAL',
+      narration: 'Interbank Contractor Settlement / Project Alpha',
+      feeBearer: 'SHA',
+      settlementSession: 'NIP-REALTIME-01',
+      stampDutyApplicable: true
+    },
+    {
+      id: 'DOM-RTGS-20260912-78A9C1',
+      type: 'DOM-RTGS',
+      standard: 'DOMESTIC_RTGS',
+      protocol: 'DOMESTIC',
+      direction: 'OUT',
+      counterpartyInstitutionId: 'SUMMIT_BANK',
+      counterpartyInstitutionName: 'Summit Bank Plc',
+      currency: 'NGN',
+      amount: 450000000.00,
+      sendingCustomerName: 'Zenith Pension Custodian',
+      sendingAccountNo: '2081928471',
+      beneficiaryCustomerName: 'Summit Capital Partners Ltd',
+      beneficiaryAccountNo: '0281928374',
+      processingRole: 'ORIGINATING_DESK',
+      status: 'Pending',
+      date: '9/12/2026',
+      createdBy: 'Ada Okafor',
+      originatorNuban: '2081928471',
+      originatorBvn: '22910293847',
+      beneficiaryNuban: '0281928374',
+      beneficiaryBvn: '22019283746',
+      originatorBankCode: '011',
+      beneficiaryBankCode: '058',
+      nibssSessionId: '999011260912143000000281928374',
+      channelCode: '5-API',
+      narration: 'FGN Bond Secondary Market Settlement Gross RTGS',
+      feeBearer: 'OUR',
+      settlementSession: 'RTGS-CONTINUOUS-02',
+      stampDutyApplicable: true
+    },
+    {
       id: 'MSG-20260909-DEF908CA',
       type: 'SMCTC100',
+      standard: 'ISO20022_SMCTC100',
+      protocol: 'CROSS_BORDER',
       direction: 'OUT',
       counterpartyInstitutionId: 'SUMMIT_BANK',
       counterpartyInstitutionName: 'Summit Bank Plc',
@@ -613,34 +791,81 @@ export const InstitutionProvider: React.FC<{ children: React.ReactNode }> = ({ c
   // Message Exchange Actions (Trade Funds Movement)
   const createExchangeMessage = (msgData: Partial<ExchangeMessage>): string => {
     const todayStr = new Date().toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' });
-    const msgId = `MSG-20260909-${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
+    const isSovereign = msgData.protocol === 'SOVEREIGN_NSMS' || (typeof msgData.type === 'string' && msgData.type.startsWith('NSM-'));
+    const isDomestic = isSovereign || msgData.protocol === 'DOMESTIC' || (typeof msgData.type === 'string' && msgData.type.startsWith('DOM-'));
+    const msgTypeStr = msgData.type || (isSovereign ? 'NSM-100' : isDomestic ? 'DOM-NIP' : 'SMCTC100');
+
+    const msgId = msgData.id || (isSovereign
+      ? `${msgTypeStr}-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
+      : isDomestic
+      ? `${msgTypeStr}-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
+      : `MSG-20260909-${Math.random().toString(36).substring(2, 10).toUpperCase()}`);
+
+    const origBankCode = msgData.originatorBankCode || '011';
+    const destBankCode = msgData.beneficiaryBankCode || '058';
+
+    const sovereignPayload = msgData.sovereignPayload || (isSovereign
+      ? createNigerianSovereignMessage({
+          messageType: msgTypeStr as any,
+          originatorCbnCode: origBankCode,
+          originatorSortCode: `${origBankCode}151003`,
+          originatorName: activeInstitution.legalName,
+          destinationCbnCode: destBankCode,
+          destinationSortCode: `${destBankCode}152014`,
+          destinationName: msgData.counterpartyInstitutionName || 'Beneficiary Institution',
+          amount: msgData.amount || 25000000.00,
+          currency: (msgData.currency as any) || 'NGN',
+          originatorNuban: msgData.originatorNuban || msgData.sendingAccountNo || '1092837465',
+          originatorBvn: msgData.originatorBvn || '22193847561',
+          beneficiaryName: msgData.beneficiaryCustomerName || 'Beneficiary Customer',
+          beneficiaryNuban: msgData.beneficiaryNuban || msgData.beneficiaryAccountNo || '0129384756',
+          beneficiaryBvn: msgData.beneficiaryBvn || '22847593021',
+          narration: msgData.narration || 'Nigerian Sovereign Message Settlement',
+          makerName: activePersona.name
+        })
+      : undefined);
 
     const newMsg: ExchangeMessage = {
       id: msgId,
-      type: msgData.type || 'SMCTC100',
-      direction: 'OUT',
+      type: msgTypeStr,
+      standard: msgData.standard || (isSovereign ? 'NIGERIAN_SOVEREIGN_NSMS' : isDomestic ? 'DOMESTIC_NIP' : 'ISO20022_SMCTC100'),
+      protocol: isSovereign ? 'SOVEREIGN_NSMS' : isDomestic ? 'DOMESTIC' : 'CROSS_BORDER',
+      direction: msgData.direction || 'OUT',
       counterpartyInstitutionId: msgData.counterpartyInstitutionId || 'SUMMIT_BANK',
       counterpartyInstitutionName: msgData.counterpartyInstitutionName || 'Summit Bank Plc',
-      currency: msgData.currency || 'USD',
-      amount: msgData.amount || 2000.00,
+      currency: msgData.currency || (isDomestic ? 'NGN' : 'USD'),
+      amount: msgData.amount || (isDomestic ? 5000000.00 : 2000.00),
       sendingCustomerName: msgData.sendingCustomerName || activePersona.name,
-      sendingAccountNo: msgData.sendingAccountNo || '1092837465',
+      sendingAccountNo: msgData.sendingAccountNo || msgData.originatorNuban || '1092837465',
       beneficiaryCustomerName: msgData.beneficiaryCustomerName || 'Beneficiary Customer',
-      beneficiaryAccountNo: msgData.beneficiaryAccountNo || 'US0029384756',
+      beneficiaryAccountNo: msgData.beneficiaryAccountNo || msgData.beneficiaryNuban || '0129384756',
       processingRole: msgData.processingRole || 'ORIGINATING_DESK',
       forwardedBankCode: msgData.forwardedBankCode,
       status: 'Pending',
       date: todayStr,
-      createdBy: activePersona.name
+      createdBy: activePersona.name,
+      originatorNuban: msgData.originatorNuban || msgData.sendingAccountNo,
+      originatorBvn: msgData.originatorBvn || '22193847561',
+      beneficiaryNuban: msgData.beneficiaryNuban || msgData.beneficiaryAccountNo,
+      beneficiaryBvn: msgData.beneficiaryBvn || '22847593021',
+      originatorBankCode: origBankCode,
+      beneficiaryBankCode: destBankCode,
+      nibssSessionId: msgData.nibssSessionId,
+      channelCode: msgData.channelCode || '02-INTERBANK_PORTAL',
+      narration: msgData.narration || (isDomestic ? 'Nigerian Sovereign Transfer Settlement' : undefined),
+      feeBearer: msgData.feeBearer || 'SHA',
+      settlementSession: msgData.settlementSession || 'NIP-REALTIME-01',
+      stampDutyApplicable: msgData.stampDutyApplicable ?? true,
+      sovereignPayload
     };
 
     setExchangeMessages(prev => [newMsg, ...prev]);
 
     addAuditLog('CREATE_EXCHANGE_MESSAGE', 'MESSAGE', msgId, {
-      next: `Created ${newMsg.currency} ${newMsg.amount.toLocaleString()} transfer in favor of ${newMsg.beneficiaryCustomerName}`
+      next: `Created ${isSovereign ? 'Sovereign NSMS' : isDomestic ? 'Domestic NIP' : 'Cross-Border'} ${newMsg.currency} ${newMsg.amount.toLocaleString()} transfer in favor of ${newMsg.beneficiaryCustomerName} (Account/NUBAN: ${newMsg.beneficiaryNuban || newMsg.beneficiaryAccountNo})`
     });
     addNotification(
-      'Funds Movement Message Created',
+      'Sovereign Message Created',
       `Message ${msgId} (${newMsg.currency} ${newMsg.amount.toLocaleString()}) created and queued for authorization.`,
       'SUCCESS'
     );
@@ -1689,6 +1914,55 @@ export const InstitutionProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   // 7. NOTICES & SUBMISSIONS
+  const broadcastCircular = (circular: {
+    subject: string;
+    channel: 'Email' | 'Notification' | 'SMS';
+    targetRoles: { mdCeo: boolean; compliance: boolean; info: boolean; operations?: boolean; treasury?: boolean };
+    targetScope: 'ALL_INSTITUTIONS' | 'COMMERCIAL_BANKS' | 'OFI_ONLY' | 'GOVERNMENT_ENTITIES' | 'SPECIFIC_ORGS';
+    selectedOrgIds?: InstitutionId[];
+    priority: 'CRITICAL' | 'HIGH' | 'STANDARD';
+    referenceNumber?: string;
+    contentMarkdown: string;
+    requiresAcknowledgement?: boolean;
+    attachmentName?: string;
+  }): string => {
+    const today = new Date().toISOString().split('T')[0];
+    const time = new Date().toLocaleTimeString('en-GB') + ' WAT';
+    const ref = circular.referenceNumber || `BC-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    const newNotice: NoticeItem = {
+      id: ref,
+      title: circular.subject,
+      type: 'REGULATORY',
+      issuerInstitution: activeInstitution.displayName,
+      issuerDepartment: activePersona.department || 'Banking Supervision Directorate',
+      issuedAt: `${today} ${time}`,
+      effectiveDate: today,
+      priority: circular.priority || 'HIGH',
+      summary: circular.subject,
+      contentMarkdown: circular.contentMarkdown,
+      requiresAcknowledgement: circular.requiresAcknowledgement ?? true,
+      acknowledgedBy: [],
+      targetAudience: circular.targetScope === 'SPECIFIC_ORGS' ? 'ALL_INSTITUTIONS' : circular.targetScope,
+      attachments: circular.attachmentName ? [{ name: circular.attachmentName, size: '2.4 MB' }] : undefined
+    };
+
+    setNoticesList(prev => [newNotice, ...prev]);
+
+    addAuditLog('BROADCAST_CIRCULAR', 'USER_ACCESS', ref, {
+      next: `Circular Ref: ${ref} issued to scope: ${circular.targetScope} by ${activePersona.name} (${activeInstitution.displayName})`
+    });
+
+    addNotification(
+      'Regulatory Circular Dispatched',
+      `Circular ${ref} broadcasted to target segment: ${circular.targetScope.replace(/_/g, ' ')}.`,
+      'SUCCESS',
+      { view: 'notices', referenceId: ref }
+    );
+
+    return ref;
+  };
+
   const acknowledgeNotice = (noticeId: string) => {
     setNoticesList(prev => prev.map(n => {
       if (n.id === noticeId && !n.acknowledgedBy.includes(activePersona.id)) {
@@ -2134,6 +2408,7 @@ export const InstitutionProvider: React.FC<{ children: React.ReactNode }> = ({ c
         proposeTradeAmendment,
         acceptTradeAmendment,
         rejectTradeAmendment,
+        broadcastCircular,
         acknowledgeNotice,
         submitDataFiling,
         createDelegation,

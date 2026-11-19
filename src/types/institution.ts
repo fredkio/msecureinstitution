@@ -1,4 +1,4 @@
-export type InstitutionId = 'MERIDIAN_BANK' | 'SUMMIT_BANK' | 'HORIZON_MFB' | 'FRSA';
+export type InstitutionId = 'CBN' | 'MERIDIAN_BANK' | 'SUMMIT_BANK' | 'HORIZON_MFB' | 'FRSA';
 
 export type InstitutionType = 
   | 'COMMERCIAL_BANK'
@@ -10,6 +10,10 @@ export type InstitutionType =
   | 'FINTECH';
 
 export type PersonaId = 
+  // Central Bank of Nigeria (CBN)
+  | 'david_obembe'       // Banking Supervision / Director
+  | 'cbn_compliance'     // Compliance & Oversight Officer
+  | 'cbn_admin'          // Central Regulatory Administrator
   // Meridian Bank
   | 'tunde_adebayo'      // Treasury Dealer
   | 'ada_okafor'         // Treasury Supervisor
@@ -499,10 +503,26 @@ export interface MarketQuote {
   maturityDate: string;
 }
 
+import { NigerianSovereignMessage, NSMMessageType } from './nigerianSovereignMessage';
+
 // 12. MESSAGE EXCHANGE (Trade Funds Movement)
+export type DomesticMessageType = 'DOM-NIP' | 'DOM-RTGS' | 'DOM-NEFT' | 'DOM-TSA' | NSMMessageType;
+export type ExchangeMessageType = 'SMCTC100' | 'SMCTC202' | 'SMCTC103' | DomesticMessageType;
+export type MessageStandard = 
+  | 'NIGERIAN_SOVEREIGN_NSMS'
+  | 'DOMESTIC_NIP' 
+  | 'DOMESTIC_RTGS' 
+  | 'DOMESTIC_NEFT' 
+  | 'DOMESTIC_TSA' 
+  | 'ISO20022_SMCTC100' 
+  | 'ISO20022_SMCTC202' 
+  | 'ISO20022_SMCTC103';
+
 export interface ExchangeMessage {
-  id: string; // e.g. MSG-20260909-DEF908CA
-  type: 'SMCTC100' | 'SMCTC202' | 'SMCTC103';
+  id: string; // e.g. MSG-20260909-DEF908CA or NSM-100-20260913-88219A
+  type: ExchangeMessageType;
+  standard?: MessageStandard;
+  protocol?: 'DOMESTIC' | 'CROSS_BORDER' | 'SOVEREIGN_NSMS';
   direction: 'IN' | 'OUT';
   counterpartyInstitutionId: InstitutionId;
   counterpartyInstitutionName: string;
@@ -517,4 +537,23 @@ export interface ExchangeMessage {
   status: 'Pending' | 'Authorized' | 'Acknowledged' | 'Rejected';
   date: string;
   createdBy: string;
+
+  // Domestic Nigerian Interbank & Sovereign Fields
+  originatorNuban?: string;
+  originatorBvn?: string;
+  beneficiaryNuban?: string;
+  beneficiaryBvn?: string;
+  originatorBankCode?: string;
+  beneficiaryBankCode?: string;
+  nibssSessionId?: string;
+  channelCode?: string;
+  narration?: string;
+  feeBearer?: 'OUR' | 'BEN' | 'SHA';
+  settlementSession?: string;
+  taxIdentificationNumber?: string;
+  stampDutyApplicable?: boolean;
+
+  // Full 5-Block Sovereign Nigerian Message Data
+  sovereignPayload?: NigerianSovereignMessage;
 }
+

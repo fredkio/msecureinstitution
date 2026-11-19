@@ -17,6 +17,59 @@ import {
 } from '../types/institution';
 
 export const INITIAL_PERSONAS: Record<string, Persona> = {
+  // CENTRAL BANK OF NIGERIA (CBN) PERSONAS
+  david_obembe: {
+    id: 'david_obembe',
+    name: 'David Obembe',
+    title: 'Director, Banking Supervision Department',
+    department: 'Banking Supervision',
+    team: 'Policy, Supervision & Regulatory Oversight',
+    institutionId: 'CBN',
+    institutionName: 'Central Bank of Nigeria',
+    email: 'david.obembe@cbn.gov.ng',
+    avatarInitials: 'DO',
+    roleType: 'DIRECTOR',
+    canTrade: false,
+    canAuthorizeCorrespondence: true,
+    canApproveTrades: false,
+    canManageUsers: true,
+    allowedServices: ['home', 'chat', 'inbox', 'exchange', 'directory', 'notices', 'correspondence', 'requests', 'submissions', 'reports', 'approvals', 'admin', 'security', 'scenarios']
+  },
+  cbn_compliance: {
+    id: 'cbn_compliance',
+    name: 'Amina Sanusi',
+    title: 'Chief Regulatory Compliance Officer',
+    department: 'Payment System Management',
+    team: 'Financial Services & OFI Oversight',
+    institutionId: 'CBN',
+    institutionName: 'Central Bank of Nigeria',
+    email: 'amina.sanusi@cbn.gov.ng',
+    avatarInitials: 'AS',
+    roleType: 'AUTHORIZER',
+    canTrade: false,
+    canAuthorizeCorrespondence: true,
+    canApproveTrades: false,
+    canManageUsers: false,
+    allowedServices: ['home', 'chat', 'inbox', 'exchange', 'directory', 'notices', 'correspondence', 'requests', 'submissions', 'reports', 'approvals', 'security', 'scenarios']
+  },
+  cbn_admin: {
+    id: 'cbn_admin',
+    name: 'CBN Sovereign Administrator',
+    title: 'Principal Systems & Security Controller',
+    department: 'Information Technology & Security',
+    team: 'Identity & Access Mesh',
+    institutionId: 'CBN',
+    institutionName: 'Central Bank of Nigeria',
+    email: 'secops@cbn.gov.ng',
+    avatarInitials: 'CA',
+    roleType: 'ADMIN',
+    canTrade: false,
+    canAuthorizeCorrespondence: false,
+    canApproveTrades: false,
+    canManageUsers: true,
+    allowedServices: ['home', 'directory', 'admin', 'approvals', 'reports', 'security', 'scenarios']
+  },
+
   // MERIDIAN BANK PERSONAS
   tunde_adebayo: {
     id: 'tunde_adebayo',
@@ -319,6 +372,40 @@ export const INITIAL_PERSONAS: Record<string, Persona> = {
 };
 
 export const INITIAL_INSTITUTIONS: Record<string, Institution> = {
+  CBN: {
+    id: 'CBN',
+    code: 'CBN',
+    legalName: 'Central Bank of Nigeria',
+    displayName: 'Central Bank of Nigeria (CBN)',
+    type: 'REGULATOR',
+    typeLabel: 'Central Bank & Primary Regulator',
+    rcNumber: 'BOFIA-CBN-ACT-2020',
+    regulator: 'Federal Republic of Nigeria',
+    officialDomain: 'cbn.gov.ng',
+    headquarters: 'Central Business District, Cadastral Zone, Abuja, FCT, Nigeria',
+    verified: true,
+    badge: 'Apex Monetary Authority ✓',
+    colorScheme: {
+      primary: 'from-emerald-700 to-green-900',
+      secondary: 'bg-emerald-950/60 text-emerald-300 border-emerald-700',
+      accent: 'text-emerald-400',
+      bgBadge: 'bg-emerald-500/20 border-emerald-500/40',
+      textBadge: 'text-emerald-300'
+    },
+    departments: [
+      { name: 'Banking Supervision', teams: ['Commercial Banking Oversight', 'OFI Supervision', 'Systemic Risk Analysis'] },
+      { name: 'Payment System Management', teams: ['Payment Infrastructure Policy', 'Settlement Oversight', 'ISO 20022 Governance'] },
+      { name: 'Monetary Policy', teams: ['Market Operations', 'Liquidity Management'] },
+      { name: 'Financial Policy & Regulation', teams: ['Prudential Guidelines', 'Circulars & Directives'] },
+      { name: 'Information Technology & Security', teams: ['Identity & Access Mesh', 'Network Infrastructure'] }
+    ],
+    enabledServices: ['home', 'chat', 'inbox', 'exchange', 'directory', 'notices', 'correspondence', 'requests', 'submissions', 'reports', 'approvals', 'admin', 'security', 'scenarios'],
+    personas: [
+      INITIAL_PERSONAS.david_obembe,
+      INITIAL_PERSONAS.cbn_compliance,
+      INITIAL_PERSONAS.cbn_admin
+    ]
+  },
   MERIDIAN_BANK: {
     id: 'MERIDIAN_BANK',
     code: 'MRD',

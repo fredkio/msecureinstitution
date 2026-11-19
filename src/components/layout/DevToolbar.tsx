@@ -18,14 +18,16 @@ export const DevToolbar: React.FC = () => {
 
   const getCounterpartySuggestion = () => {
     switch (activeInstitutionId) {
+      case 'CBN':
+        return { label: 'Meridian Bank', instId: 'MERIDIAN_BANK' as InstitutionId, personaId: 'tunde_adebayo' as PersonaId };
       case 'MERIDIAN_BANK':
         return { label: 'Summit Bank', instId: 'SUMMIT_BANK' as InstitutionId, personaId: 'ngozi_umeh' as PersonaId };
       case 'SUMMIT_BANK':
-        return { label: 'Meridian Bank', instId: 'MERIDIAN_BANK' as InstitutionId, personaId: 'tunde_adebayo' as PersonaId };
+        return { label: 'Central Bank of Nigeria', instId: 'CBN' as InstitutionId, personaId: 'david_obembe' as PersonaId };
       case 'HORIZON_MFB':
         return { label: 'Meridian Bank', instId: 'MERIDIAN_BANK' as InstitutionId, personaId: 'chika_eze' as PersonaId };
       case 'FRSA':
-        return { label: 'Meridian Bank', instId: 'MERIDIAN_BANK' as InstitutionId, personaId: 'ibrahim_musa' as PersonaId };
+        return { label: 'Central Bank of Nigeria', instId: 'CBN' as InstitutionId, personaId: 'david_obembe' as PersonaId };
     }
   };
 
@@ -55,6 +57,7 @@ export const DevToolbar: React.FC = () => {
             onChange={(e) => switchInstitution(e.target.value as InstitutionId)}
             className="bg-transparent text-white font-medium focus:outline-none cursor-pointer pr-1 text-xs"
           >
+            <option value="CBN" className="bg-[#06382c] text-white">Central Bank of Nigeria (CBN Regulator)</option>
             <option value="MERIDIAN_BANK" className="bg-[#06382c] text-white">Meridian Bank Plc (Commercial Bank)</option>
             <option value="SUMMIT_BANK" className="bg-[#06382c] text-white">Summit Bank Plc (Commercial Bank)</option>
             <option value="HORIZON_MFB" className="bg-[#06382c] text-white">Horizon Microfinance Bank (OFI)</option>
