@@ -166,6 +166,7 @@ interface InstitutionContextType {
   createRFQ: (rfqData: Partial<RFQRequest>) => string;
   submitRFQQuote: (rfqId: string, yieldRate: number, price: number, settlementConvention?: string) => void;
   acceptRFQQuote: (rfqId: string, quoteId: string) => void;
+  cancelRFQ: (rfqId: string, reason?: string) => void;
   validateTradeLimits: (amountNgn: number, counterpartyInstId: InstitutionId) => { passed: boolean; userLimitExceeded: boolean; reason: string };
   createTradeTicket: (ticket: Partial<TradeTicket>) => { tradeId: string; requiresSupervisor: boolean };
   approveTradeSupervisor: (tradeId: string) => void;
@@ -173,6 +174,7 @@ interface InstitutionContextType {
   proposeTradeAmendment: (tradeId: string, newYieldRate: number, newAmountNgn: number, newSettlementDate: string, reason: string) => void;
   acceptTradeAmendment: (tradeId: string) => void;
   rejectTradeAmendment: (tradeId: string, reason: string) => void;
+  cancelTradeTicket: (tradeId: string, reason?: string) => void;
 
   // Governance & Admin Actions
   broadcastCircular: (circular: {
@@ -207,7 +209,21 @@ export const InstitutionProvider: React.FC<{ children: React.ReactNode }> = ({ c
   // Current active participant session
   const [activeInstitutionId, setActiveInstitutionId] = useState<InstitutionId>('MERIDIAN_BANK');
   const [activePersonaId, setActivePersonaId] = useState<PersonaId>('tunde_adebayo');
-  const [activeView, setActiveView] = useState<ServiceModule>('home');
+  const [activeView, setActiveViewState] = useState<ServiceModule>(() => {
+    if (typeof window !== 'undefined' && window.location.pathname === '/blotter') {
+      return 'blotter';
+    }
+    return 'home';
+  });
+  const setActiveView = (view: ServiceModule) => {
+    setActiveViewState(view);
+    if (typeof window !== 'undefined') {
+      const targetPath = view === 'blotter' ? '/blotter' : '/';
+      if (window.location.pathname !== targetPath) {
+        window.history.replaceState(null, '', targetPath);
+      }
+    }
+  };
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(true);
 
   const loginWithOtp = (email: string, otp: string): boolean => {
@@ -1913,6 +1929,32 @@ export const InstitutionProvider: React.FC<{ children: React.ReactNode }> = ({ c
     addNotification('Amendment Rejected', `Trade ${tradeId} amendment rejected. Retaining Version 1.`, 'INFO');
   };
 
+  const cancelTradeTicket = (tradeId: string, reason: string = 'Cancelled by authorized dealer desk') => {
+    const time = new Date().toLocaleTimeString('en-GB') + ' WAT';
+    setTradesList(prev => prev.map(t => {
+      if (t.id === tradeId) {
+        return {
+          ...t,
+          status: 'CANCELLED',
+          auditTrail: [
+            ...t.auditTrail,
+            { timestamp: time, actor: activePersona.name, action: `Trade Cancelled: ${reason}` }
+          ]
+        };
+      }
+      return t;
+    }));
+
+    addAuditLog('CANCEL_TRADE_TICKET', 'TRADE', tradeId, { next: `CANCELLED (${reason})` });
+    addNotification('Trade Cancelled', `Trade ${tradeId} marked CANCELLED across blotters.`, 'WARNING');
+  };
+
+  const cancelRFQ = (rfqId: string, reason: string = 'Cancelled by initiating desk') => {
+    setRfqsList(prev => prev.map(r => (r.id === rfqId ? { ...r, status: 'CANCELLED' } : r)));
+    addAuditLog('CANCEL_RFQ', 'TRADE', rfqId, { next: `RFQ CANCELLED (${reason})` });
+    addNotification('RFQ Cancelled', `RFQ ${rfqId} cancelled.`, 'INFO');
+  };
+
   // 7. NOTICES & SUBMISSIONS
   const broadcastCircular = (circular: {
     subject: string;
@@ -2401,6 +2443,7 @@ export const InstitutionProvider: React.FC<{ children: React.ReactNode }> = ({ c
         createRFQ,
         submitRFQQuote,
         acceptRFQQuote,
+        cancelRFQ,
         validateTradeLimits,
         createTradeTicket,
         approveTradeSupervisor,
@@ -2408,6 +2451,7 @@ export const InstitutionProvider: React.FC<{ children: React.ReactNode }> = ({ c
         proposeTradeAmendment,
         acceptTradeAmendment,
         rejectTradeAmendment,
+        cancelTradeTicket,
         broadcastCircular,
         acknowledgeNotice,
         submitDataFiling,

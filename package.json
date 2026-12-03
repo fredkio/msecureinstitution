@@ -20,6 +20,8 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
+    "@tanstack/react-table": "^8.21.3",
+    "@tanstack/react-virtual": "^3.14.32",
     "clsx": "^2.1.1",
     "lucide-react": "^1.37.0",
     "pptxgenjs": "^4.0.1",

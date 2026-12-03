@@ -59,6 +59,7 @@ export const InstitutionSidebar: React.FC = () => {
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     APPROVALS: true,
     MESSAGING: true,
+    MARKETS: true,
     COMMUNICATIONS: true,
     OPERATIONS: true,
     GOVERNANCE: true
@@ -218,21 +219,72 @@ export const InstitutionSidebar: React.FC = () => {
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
         </button>
 
-        {/* Markets & Treasury */}
-        <button
-          onClick={() => setActiveView('markets')}
-          className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-semibold transition text-left cursor-pointer ${
-            activeView === 'markets' || activeView === 'tickets' || activeView === 'blotter'
-              ? 'bg-[#008751] text-white shadow-md font-bold'
-              : 'text-slate-300 hover:text-white hover:bg-white/5'
-          }`}
-        >
-          <div className="flex items-center space-x-3">
-            <TrendingUp className="w-4 h-4 shrink-0" />
-            <span>Markets & Blotter</span>
-          </div>
-          <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-        </button>
+        {/* Markets & Blotter */}
+        <div className="space-y-0.5">
+          <button
+            onClick={() => {
+              setActiveView('blotter');
+              toggleSection('MARKETS');
+            }}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-semibold transition text-left cursor-pointer ${
+              activeView === 'markets' || activeView === 'tickets' || activeView === 'blotter' || activeView === 'rfqs' || activeView === 'settlement'
+                ? 'bg-[#008751] text-white shadow-md font-bold'
+                : 'text-slate-300 hover:text-white hover:bg-white/5'
+            }`}
+          >
+            <div className="flex items-center space-x-3">
+              <TrendingUp className="w-4 h-4 shrink-0" />
+              <span>Markets & Blotter</span>
+            </div>
+            {expandedSections.MARKETS ? (
+              <ChevronDown className="w-3.5 h-3.5 text-slate-300" />
+            ) : (
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+            )}
+          </button>
+
+          {expandedSections.MARKETS && (
+            <div className="pl-9 space-y-1 pt-0.5">
+              <button
+                onClick={() => setActiveView('blotter')}
+                className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer flex items-center justify-between ${
+                  activeView === 'blotter' || activeView === 'tickets'
+                    ? 'text-emerald-400 font-bold bg-emerald-950/40'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <span>Trade Blotter</span>
+                <span className="px-1.5 py-0.2 text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 rounded">
+                  LIVE
+                </span>
+              </button>
+              <button
+                onClick={() => setActiveView('markets')}
+                className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer ${
+                  activeView === 'markets' ? 'text-emerald-400 font-bold bg-emerald-950/40' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <span>Markets & Quotes</span>
+              </button>
+              <button
+                onClick={() => setActiveView('rfqs')}
+                className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer ${
+                  activeView === 'rfqs' ? 'text-emerald-400 font-bold bg-emerald-950/40' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <span>RFQ Workspace</span>
+              </button>
+              <button
+                onClick={() => setActiveView('settlement')}
+                className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer ${
+                  activeView === 'settlement' ? 'text-emerald-400 font-bold bg-emerald-950/40' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <span>Settlement</span>
+              </button>
+            </div>
+          )}
+        </div>
 
         {/* Communications (Expanded to Broadcast & Notifications as in Screenshot) */}
         <div className="space-y-0.5">

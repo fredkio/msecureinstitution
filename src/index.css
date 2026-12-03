@@ -34,3 +34,28 @@
 .glow-red {
   box-shadow: 0 0 15px rgba(244, 63, 94, 0.25);
 }
+
+@keyframes flashTickUp {
+  0% { background-color: rgba(16, 185, 129, 0.45); }
+  100% { background-color: transparent; }
+}
+
+@keyframes flashTickDown {
+  0% { background-color: rgba(239, 68, 68, 0.45); }
+  100% { background-color: transparent; }
+}
+
+.animate-tick-up {
+  animation: flashTickUp 600ms ease-out;
+}
+
+.animate-tick-down {
+  animation: flashTickDown 600ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-tick-up,
+  .animate-tick-down {
+    animation: none;
+  }
+}
