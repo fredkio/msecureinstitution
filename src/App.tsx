@@ -19,6 +19,9 @@ import { MessageExchangeView } from './views/MessageExchangeView';
 import { DirectoryView } from './views/DirectoryView';
 import { MarketsWorkspaceView } from './views/MarketsWorkspaceView';
 import { RFQWorkspaceView } from './views/RFQWorkspaceView';
+import { TradeEntryView } from './views/TradeEntryView';
+import { CommunityBlotterView } from './views/CommunityBlotterView';
+import { InstitutionBlotterView } from './views/InstitutionBlotterView';
 import { TradeBlotterView } from './views/TradeBlotterView';
 import { SettlementCalendarView } from './views/SettlementCalendarView';
 import { CaseManagementView } from './views/CaseManagementView';
@@ -54,6 +57,12 @@ const MainLayout: React.FC = () => {
         return <MarketsWorkspaceView />;
       case 'rfqs':
         return <RFQWorkspaceView />;
+      case 'trade_entry':
+        return <TradeEntryView />;
+      case 'community_blotter':
+        return <CommunityBlotterView />;
+      case 'institution_blotter':
+        return <InstitutionBlotterView />;
       case 'tickets':
       case 'blotter':
         return <TradeBlotterView />;

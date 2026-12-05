@@ -45,6 +45,9 @@ export type ServiceModule =
   | 'directory'
   | 'markets'
   | 'rfqs'
+  | 'trade_entry'
+  | 'community_blotter'
+  | 'institution_blotter'
   | 'tickets'
   | 'blotter'
   | 'settlement'
@@ -176,6 +179,8 @@ export interface FormalMessage {
     size: string;
   }[];
   linkedCaseId?: string;
+  linkedTradeId?: string;
+  idempotencyKey?: string;
   replies?: {
     id: string;
     senderName: string;

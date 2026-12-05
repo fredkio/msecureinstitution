@@ -22,7 +22,9 @@ export const MessagesInboxView: React.FC = () => {
     convertMessageToCase,
     openComposer,
     activePersona,
-    activeInstitution
+    activeInstitution,
+    setActiveView,
+    setSelectedInstitutionTradeId
   } = useInstitution();
 
   const [inboxTab, setInboxTab] = useState<'MY' | 'TEAM' | 'INSTITUTION'>('MY');
@@ -143,6 +145,17 @@ export const MessagesInboxView: React.FC = () => {
               </div>
 
               <div className="flex items-center space-x-2">
+                {currentMessage.linkedTradeId && (
+                  <button
+                    onClick={() => {
+                      setSelectedInstitutionTradeId(currentMessage.linkedTradeId!);
+                      setActiveView('institution_blotter');
+                    }}
+                    className="px-3.5 py-2 bg-[#008751] hover:bg-[#006e42] text-white rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Open Trade {currentMessage.linkedTradeId} →</span>
+                  </button>
+                )}
                 <button
                   onClick={() => setIsReplying(true)}
                   className="px-3.5 py-2 bg-[#05362a] hover:bg-emerald-900 text-white rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer"

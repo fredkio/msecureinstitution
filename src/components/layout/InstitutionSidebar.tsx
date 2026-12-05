@@ -227,7 +227,7 @@ export const InstitutionSidebar: React.FC = () => {
               toggleSection('MARKETS');
             }}
             className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-semibold transition text-left cursor-pointer ${
-              activeView === 'markets' || activeView === 'tickets' || activeView === 'blotter' || activeView === 'rfqs' || activeView === 'settlement'
+              activeView === 'markets' || activeView === 'tickets' || activeView === 'blotter' || activeView === 'rfqs' || activeView === 'settlement' || activeView === 'trade_entry' || activeView === 'community_blotter' || activeView === 'institution_blotter'
                 ? 'bg-[#008751] text-white shadow-md font-bold'
                 : 'text-slate-300 hover:text-white hover:bg-white/5'
             }`}
@@ -245,6 +245,30 @@ export const InstitutionSidebar: React.FC = () => {
 
           {expandedSections.MARKETS && (
             <div className="pl-9 space-y-1 pt-0.5">
+              <button
+                onClick={() => setActiveView('trade_entry')}
+                className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer ${
+                  activeView === 'trade_entry' ? 'text-emerald-400 font-bold bg-emerald-950/40' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <span>Trade Entry</span>
+              </button>
+              <button
+                onClick={() => setActiveView('community_blotter')}
+                className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer ${
+                  activeView === 'community_blotter' ? 'text-emerald-400 font-bold bg-emerald-950/40' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <span>Community Blotter</span>
+              </button>
+              <button
+                onClick={() => setActiveView('institution_blotter')}
+                className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer ${
+                  activeView === 'institution_blotter' ? 'text-emerald-400 font-bold bg-emerald-950/40' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <span>Institution Blotter</span>
+              </button>
               <button
                 onClick={() => setActiveView('blotter')}
                 className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer flex items-center justify-between ${

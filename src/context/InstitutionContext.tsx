@@ -39,6 +39,17 @@ import {
   INITIAL_SENSITIVE_REQUESTS
 } from '../data/mockData';
 import { createNigerianSovereignMessage } from '../utils/nigerianSovereignFormatter';
+import {
+  CommunityQuoteDTO,
+  EngineResult,
+  InstitutionalTradeRecord,
+  InstitutionTradeViewDTO,
+  InternalFirmQuote
+} from '../types/trading';
+import {
+  InstitutionalTradingEngine,
+  PostQuoteInput
+} from '../services/institutionalTradingEngine';
 
 export interface NotificationToast {
   id: string;
@@ -175,6 +186,22 @@ interface InstitutionContextType {
   acceptTradeAmendment: (tradeId: string) => void;
   rejectTradeAmendment: (tradeId: string, reason: string) => void;
   cancelTradeTicket: (tradeId: string, reason?: string) => void;
+
+  // Institutional Trading Module (Trade Entry -> Community Blotter -> Institution Blotter)
+  communityQuotes: CommunityQuoteDTO[];
+  ownOpenQuotes: InternalFirmQuote[];
+  institutionTrades: InstitutionTradeViewDTO[];
+  selectedInstitutionTradeId: string | null;
+  setSelectedInstitutionTradeId: (tradeRef: string | null) => void;
+  postFirmQuote: (input: PostQuoteInput) => EngineResult<InternalFirmQuote>;
+  cancelOwnFirmQuote: (quoteId: string) => EngineResult<InternalFirmQuote>;
+  acceptCommunityQuote: (
+    quoteId: string,
+    idempotencyKey?: string,
+    expectedVersion?: number
+  ) => EngineResult<InstitutionalTradeRecord>;
+  getInstitutionTradeDetail: (tradeReference: string) => EngineResult<InstitutionTradeViewDTO>;
+  refreshTradingBlotters: () => void;
 
   // Governance & Admin Actions
   broadcastCircular: (circular: {
@@ -637,6 +664,56 @@ export const InstitutionProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>(INITIAL_AUDIT_LOGS);
   const [delegationsList, setDelegationsList] = useState<DelegatedAuthority[]>(INITIAL_DELEGATIONS);
   const [sensitiveRequestsList, setSensitiveRequestsList] = useState<SensitiveAccessRequest[]>(INITIAL_SENSITIVE_REQUESTS);
+
+  // Institutional Trading Engine (Server-style transactional store)
+  const [tradingEngine] = useState<InstitutionalTradingEngine>(() => {
+    const seedQuotes: InternalFirmQuote[] = [
+      {
+        quoteId: 'QTE-884120',
+        postingInstitutionId: 'MERIDIAN_BANK',
+        postingInstitutionName: 'Meridian Bank Plc',
+        postingPersonaId: 'tunde_adebayo',
+        postingPersonaName: 'Tunde Adebayo',
+        instrument: 'FGN 2031 (12.40% 18-MAR-2031)',
+        instrumentName: 'Federal Government of Nigeria 7-Year Benchmark Bond',
+        category: 'FIXED_INCOME',
+        side: 'BID',
+        quantity: 1500000000,
+        quantityCurrency: 'NGN',
+        rateOrPrice: 18.42,
+        quoteConvention: '% Yield',
+        status: 'OPEN',
+        version: 1,
+        postedAt: '2026-08-30 10:15:00 WAT',
+        updatedAt: '2026-08-30 10:15:00 WAT'
+      },
+      {
+        quoteId: 'QTE-884121',
+        postingInstitutionId: 'SUMMIT_BANK',
+        postingInstitutionName: 'Summit Bank Plc',
+        postingPersonaId: 'ngozi_umeh',
+        postingPersonaName: 'Ngozi Umeh',
+        instrument: 'USD / NGN NAFEM Spot',
+        instrumentName: 'Nigerian Autonomous Foreign Exchange Market Spot',
+        category: 'FX',
+        side: 'OFFER',
+        quantity: 5000000,
+        quantityCurrency: 'USD',
+        rateOrPrice: 1585.0,
+        quoteConvention: 'NGN per 1 USD',
+        fxPair: 'USD / NGN',
+        rateQuotation: 'Quoted in NGN per 1 USD (Quantity in USD)',
+        status: 'OPEN',
+        version: 1,
+        postedAt: '2026-08-30 10:22:10 WAT',
+        updatedAt: '2026-08-30 10:22:10 WAT'
+      }
+    ];
+    return new InstitutionalTradingEngine(INITIAL_MARKET_QUOTES, seedQuotes, []);
+  });
+  const [tradingRevision, setTradingRevision] = useState(0);
+  const [selectedInstitutionTradeId, setSelectedInstitutionTradeId] = useState<string | null>(null);
+
   const [notifications, setNotifications] = useState<NotificationToast[]>([
     {
       id: 'NOTIF-1',
@@ -1955,6 +2032,143 @@ export const InstitutionProvider: React.FC<{ children: React.ReactNode }> = ({ c
     addNotification('RFQ Cancelled', `RFQ ${rfqId} cancelled.`, 'INFO');
   };
 
+  // Institutional Trading Module Actions
+  const refreshTradingBlotters = () => setTradingRevision(r => r + 1);
+
+  const postFirmQuote = (input: PostQuoteInput): EngineResult<InternalFirmQuote> => {
+    const res = tradingEngine.postFirmQuote(activeInstitution, activePersona, input);
+    if (res.ok && res.data) {
+      refreshTradingBlotters();
+      addAuditLog('POST_FIRM_QUOTE', 'TRADE', res.data.quoteId, {
+        next: `${res.data.side} ${res.data.instrument} (${res.data.quantityCurrency} ${res.data.quantity.toLocaleString()} @ ${res.data.rateOrPrice})`
+      });
+      addNotification('Firm Quote Posted', res.message, 'SUCCESS', { view: 'community_blotter' });
+    } else {
+      addNotification('Quote Rejected', res.message, 'ALERT');
+    }
+    return res;
+  };
+
+  const cancelOwnFirmQuote = (quoteId: string): EngineResult<InternalFirmQuote> => {
+    const res = tradingEngine.cancelFirmQuote(quoteId, activeInstitution, activePersona);
+    refreshTradingBlotters();
+    if (res.ok) {
+      addAuditLog('CANCEL_FIRM_QUOTE', 'TRADE', quoteId, { next: 'Status: CANCELLED' });
+      addNotification('Quote Cancelled', res.message, 'INFO');
+    } else {
+      addNotification('Cancel Failed', res.message, 'WARNING');
+    }
+    return res;
+  };
+
+  const acceptCommunityQuote = (
+    quoteId: string,
+    idempotencyKey?: string,
+    expectedVersion?: number
+  ): EngineResult<InstitutionalTradeRecord> => {
+    const res = tradingEngine.acceptCommunityQuote(
+      quoteId,
+      activeInstitution,
+      activePersona,
+      idempotencyKey,
+      expectedVersion
+    );
+    refreshTradingBlotters();
+
+    if (res.ok && res.data) {
+      const trade = res.data;
+      // Sync to platform tradesList without marking settled (keep execution & settlement separate)
+      setTradesList(prev => {
+        if (prev.some(t => t.id === trade.tradeReference)) return prev;
+        const ticket: TradeTicket = {
+          id: trade.tradeReference,
+          buyerInstitutionId: trade.buyerInstitutionId,
+          buyerInstitutionName: trade.buyerInstitutionName,
+          buyerDealerPersonaId: trade.buyerPersonaId,
+          buyerDealerName: trade.buyerPersonaName,
+          sellerInstitutionId: trade.sellerInstitutionId,
+          sellerInstitutionName: trade.sellerInstitutionName,
+          sellerDealerPersonaId: trade.sellerPersonaId,
+          sellerDealerName: trade.sellerPersonaName,
+          instrument: trade.instrument,
+          instrumentType: trade.category === 'FX' ? 'FX_SPOT' : trade.category === 'TREASURY_BILLS' ? 'TREASURY_BILL' : 'FGN_BOND',
+          amountNgn: trade.quantityCurrency === 'USD' ? trade.quantity * trade.executedRate : trade.quantity,
+          yieldRate: trade.executedRate,
+          tradeDate: trade.executedDate,
+          settlementDate: trade.executedDate,
+          settlementConvention: 'T+2 (Pending settlement)',
+          status: 'CONFIRMED',
+          settlementStatus: 'PENDING_ROUTING',
+          currentVersion: 1,
+          versionHistory: [
+            {
+              version: 1,
+              yieldRate: trade.executedRate,
+              amountNgn: trade.quantityCurrency === 'USD' ? trade.quantity * trade.executedRate : trade.quantity,
+              settlementDate: trade.executedDate,
+              modifiedAt: trade.executedAt,
+              modifiedBy: activePersona.name,
+              reason: `Executed from Community Blotter quote ${trade.quoteId}`
+            }
+          ],
+          requiresSupervisorApproval: false,
+          stepUpMfaVerified: true,
+          auditTrail: [
+            {
+              timestamp: trade.executedAt,
+              actor: activePersona.name,
+              action: `Executed Trade ${trade.tradeReference} against quote ${trade.quoteId}. Settlement status: Pending settlement.`
+            }
+          ]
+        };
+        return [ticket, ...prev];
+      });
+
+      // Dispatch idempotent private messages to BOTH institutions via existing FormalMessage system
+      setFormalMessages(prev => {
+        const newMsgs = tradingEngine.buildTradeNotificationMessages(trade, prev);
+        if (newMsgs.length === 0) return prev;
+        return [...newMsgs, ...prev];
+      });
+
+      addAuditLog('EXECUTE_COMMUNITY_QUOTE', 'TRADE', trade.tradeReference, {
+        next: `${trade.instrument} (${trade.quantityCurrency} ${trade.quantity.toLocaleString()} @ ${trade.executedRate})`
+      });
+      addNotification(
+        'Trade Executed',
+        `${trade.tradeReference} committed. Private confirmations dispatched to both institutions.`,
+        'SUCCESS',
+        { view: 'institution_blotter', referenceId: trade.tradeReference }
+      );
+    } else {
+      addNotification('Execution Blocked', res.message, 'WARNING');
+    }
+
+    return res;
+  };
+
+  const getInstitutionTradeDetail = (tradeReference: string) =>
+    tradingEngine.getInstitutionTradeById(tradeReference, activeInstitution, activePersona);
+
+  // Derive reactive projections per active institution & revision
+  const communityQuotes = React.useMemo(
+    () => tradingEngine.getCommunityBlotterQuotes(activeInstitutionId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tradingEngine, activeInstitutionId, tradingRevision]
+  );
+
+  const ownOpenQuotes = React.useMemo(() => {
+    const res = tradingEngine.getOwnOpenQuotes(activeInstitution, activePersona);
+    return res.ok && res.data ? res.data : [];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tradingEngine, activeInstitution, activePersona, tradingRevision]);
+
+  const institutionTrades = React.useMemo(() => {
+    const res = tradingEngine.getInstitutionTrades(activeInstitution, activePersona);
+    return res.ok && res.data ? res.data : [];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tradingEngine, activeInstitution, activePersona, tradingRevision]);
+
   // 7. NOTICES & SUBMISSIONS
   const broadcastCircular = (circular: {
     subject: string;
@@ -2452,6 +2666,16 @@ export const InstitutionProvider: React.FC<{ children: React.ReactNode }> = ({ c
         acceptTradeAmendment,
         rejectTradeAmendment,
         cancelTradeTicket,
+        communityQuotes,
+        ownOpenQuotes,
+        institutionTrades,
+        selectedInstitutionTradeId,
+        setSelectedInstitutionTradeId,
+        postFirmQuote,
+        cancelOwnFirmQuote,
+        acceptCommunityQuote,
+        getInstitutionTradeDetail,
+        refreshTradingBlotters,
         broadcastCircular,
         acknowledgeNotice,
         submitDataFiling,
