@@ -202,6 +202,11 @@ interface InstitutionContextType {
     expectedVersion?: number
   ) => EngineResult<InstitutionalTradeRecord>;
   getInstitutionTradeDetail: (tradeReference: string) => EngineResult<InstitutionTradeViewDTO>;
+  confirmInstitutionTradeSettlement: (
+    tradeReference: string,
+    settlementChannel: string,
+    settlementReference: string
+  ) => EngineResult<InstitutionalTradeRecord>;
   refreshTradingBlotters: () => void;
   resetTradingDatabase: () => void;
 
@@ -2127,6 +2132,58 @@ export const InstitutionProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const getInstitutionTradeDetail = (tradeReference: string) =>
     tradingEngine.getInstitutionTradeById(tradeReference, activeInstitution, activePersona);
 
+  const confirmInstitutionTradeSettlement = (
+    tradeReference: string,
+    settlementChannel: string,
+    settlementReference: string
+  ): EngineResult<InstitutionalTradeRecord> => {
+    const res = tradingEngine.confirmTradeSettlement(
+      tradeReference,
+      activeInstitution,
+      activePersona,
+      settlementChannel,
+      settlementReference
+    );
+    refreshTradingBlotters();
+
+    if (res.ok && res.data) {
+      const trade = res.data;
+      setTradesList(prev =>
+        prev.map(t =>
+          t.id === tradeReference
+            ? {
+                ...t,
+                status: 'SETTLED',
+                settlementStatus: 'SETTLED',
+                settlementReference: trade.settlementReference,
+                auditTrail: [
+                  ...t.auditTrail,
+                  {
+                    timestamp: trade.settlementConfirmedAt || new Date().toLocaleTimeString('en-GB') + ' WAT',
+                    actor: activePersona.name,
+                    action: `Settlement processed via ${trade.settlementChannel} (Ref: ${trade.settlementReference})`
+                  }
+                ]
+              }
+            : t
+        )
+      );
+
+      addAuditLog('PROCESS_TRADE_SETTLEMENT', 'TRADE', tradeReference, {
+        prev: 'Pending settlement',
+        next: `Settled (${trade.settlementChannel} • ${trade.settlementReference})`
+      });
+      addNotification('Settlement Processed ✓', res.message, 'SUCCESS', {
+        view: 'institution_blotter',
+        referenceId: tradeReference
+      });
+    } else {
+      addNotification('Settlement Blocked', res.message, 'WARNING');
+    }
+
+    return res;
+  };
+
   // Derive reactive projections per active institution & revision
   const communityQuotes = React.useMemo(
     () => tradingEngine.getCommunityBlotterQuotes(activeInstitutionId),
@@ -2652,6 +2709,7 @@ export const InstitutionProvider: React.FC<{ children: React.ReactNode }> = ({ c
         cancelOwnFirmQuote,
         acceptCommunityQuote,
         getInstitutionTradeDetail,
+        confirmInstitutionTradeSettlement,
         refreshTradingBlotters,
         resetTradingDatabase,
         broadcastCircular,

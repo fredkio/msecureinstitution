@@ -122,7 +122,7 @@ export const INITIAL_PERSONAS: Record<string, Persona> = {
     canAuthorizeCorrespondence: false,
     canApproveTrades: false,
     canManageUsers: false,
-    allowedServices: ['home', 'chat', 'inbox', 'exchange', 'directory', 'cases', 'settlement', 'correspondence', 'reports', 'security', 'scenarios']
+    allowedServices: ['home', 'chat', 'inbox', 'exchange', 'directory', 'institution_blotter', 'cases', 'settlement', 'correspondence', 'reports', 'security', 'scenarios']
   },
   ibrahim_musa: {
     id: 'ibrahim_musa',
@@ -280,7 +280,7 @@ export const INITIAL_PERSONAS: Record<string, Persona> = {
     canAuthorizeCorrespondence: false,
     canApproveTrades: false,
     canManageUsers: false,
-    allowedServices: ['home', 'chat', 'inbox', 'exchange', 'directory', 'cases', 'settlement', 'correspondence', 'reports', 'security', 'scenarios']
+    allowedServices: ['home', 'chat', 'inbox', 'exchange', 'directory', 'institution_blotter', 'cases', 'settlement', 'correspondence', 'reports', 'security', 'scenarios']
   },
   john_danladi: {
     id: 'john_danladi',
@@ -297,7 +297,7 @@ export const INITIAL_PERSONAS: Record<string, Persona> = {
     canAuthorizeCorrespondence: true,
     canApproveTrades: false,
     canManageUsers: false,
-    allowedServices: ['home', 'chat', 'inbox', 'directory', 'cases', 'settlement', 'correspondence', 'approvals', 'reports', 'security', 'scenarios']
+    allowedServices: ['home', 'chat', 'inbox', 'directory', 'institution_blotter', 'cases', 'settlement', 'correspondence', 'approvals', 'reports', 'security', 'scenarios']
   },
   horizon_admin: {
     id: 'horizon_admin',
@@ -508,7 +508,7 @@ export const INITIAL_INSTITUTIONS: Record<string, Institution> = {
       { name: 'Institutional Services', teams: ['Commercial Bank Clearing Support'] },
       { name: 'Administration', teams: ['IT Operations'] }
     ],
-    enabledServices: ['home', 'chat', 'inbox', 'exchange', 'directory', 'cases', 'settlement', 'correspondence', 'reports', 'approvals', 'admin', 'security', 'scenarios'],
+    enabledServices: ['home', 'chat', 'inbox', 'exchange', 'directory', 'institution_blotter', 'cases', 'settlement', 'correspondence', 'reports', 'approvals', 'admin', 'security', 'scenarios'],
     personas: [
       INITIAL_PERSONAS.mary_okoye,
       INITIAL_PERSONAS.john_danladi,

@@ -82,6 +82,9 @@ export interface InstitutionalTradeRecord {
   executedDate: string; // YYYY-MM-DD
   settlementStatus: TradeSettlementStatus;
   settlementConfirmedAt?: string;
+  settlementChannel?: string;
+  settlementReference?: string;
+  settledBy?: string;
 }
 
 /**
@@ -105,6 +108,10 @@ export interface InstitutionTradeViewDTO {
   executedAt: string;
   executedDate: string;
   settlementStatus: TradeSettlementStatus;
+  settlementConfirmedAt?: string;
+  settlementChannel?: string;
+  settlementReference?: string;
+  settledBy?: string;
 }
 
 export interface EngineResult<T> {

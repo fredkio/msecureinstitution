@@ -496,7 +496,96 @@ export class InstitutionalTradingEngine {
       rateQuotation: trade.rateQuotation,
       executedAt: trade.executedAt,
       executedDate: trade.executedDate,
-      settlementStatus: trade.settlementStatus
+      settlementStatus: trade.settlementStatus,
+      settlementConfirmedAt: trade.settlementConfirmedAt,
+      settlementChannel: trade.settlementChannel,
+      settlementReference: trade.settlementReference,
+      settledBy: trade.settledBy
+    };
+  }
+
+  /**
+   * Payment / Operations Settlement Confirmation.
+   * Transitions a trade from 'Pending settlement' to 'Settled' and persists to DB.
+   */
+  public confirmTradeSettlement(
+    tradeReference: string,
+    actorInstitution: Institution,
+    actorPersona: Persona,
+    settlementChannel: string,
+    settlementReference: string
+  ): EngineResult<InstitutionalTradeRecord> {
+    if (!actorInstitution.verified || actorPersona.institutionId !== actorInstitution.id) {
+      return {
+        ok: false,
+        code: 'UNAUTHORIZED',
+        message: 'Unauthorized institution access.'
+      };
+    }
+
+    const canSettle =
+      actorPersona.roleType === 'OPERATIONS' ||
+      actorPersona.roleType === 'SUPERVISOR' ||
+      actorPersona.roleType === 'AUTHORIZER' ||
+      actorPersona.canApproveTrades;
+
+    if (!canSettle) {
+      return {
+        ok: false,
+        code: 'UNAUTHORIZED',
+        message: `Role "${actorPersona.title}" is not authorised to process settlement.`
+      };
+    }
+
+    const idx = this.trades.findIndex(t => t.tradeReference === tradeReference);
+    if (idx === -1) {
+      return {
+        ok: false,
+        code: 'NOT_FOUND',
+        message: `Trade ${tradeReference} not found.`
+      };
+    }
+
+    const trade = this.trades[idx];
+    if (
+      trade.buyerInstitutionId !== actorInstitution.id &&
+      trade.sellerInstitutionId !== actorInstitution.id
+    ) {
+      return {
+        ok: false,
+        code: 'ACCESS_DENIED',
+        message: `Access denied: ${actorInstitution.legalName} is not a party to ${tradeReference}.`
+      };
+    }
+
+    if (trade.settlementStatus === 'Settled') {
+      return {
+        ok: false,
+        code: 'VALIDATION_ERROR',
+        message: `Trade ${tradeReference} is already settled (Ref: ${trade.settlementReference || 'N/A'}).`
+      };
+    }
+
+    const now = this.nowWat();
+    const updated: InstitutionalTradeRecord = {
+      ...trade,
+      settlementStatus: 'Settled',
+      settlementConfirmedAt: now,
+      settlementChannel: settlementChannel || 'CBN RTGS',
+      settlementReference:
+        settlementReference.trim() ||
+        `SET-${Date.now().toString().slice(-6)}`,
+      settledBy: `${actorPersona.name} (${actorInstitution.code})`
+    };
+
+    this.trades[idx] = updated;
+    this.onPersist?.(this.quotes, this.trades);
+
+    return {
+      ok: true,
+      code: 'OK',
+      message: `Settlement processed for ${tradeReference} via ${updated.settlementChannel} (Ref: ${updated.settlementReference}).`,
+      data: updated
     };
   }
 
