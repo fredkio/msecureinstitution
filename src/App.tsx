@@ -35,11 +35,22 @@ import { ScenarioLabView } from './views/ScenarioLabView';
 import { ReportsView } from './views/ReportsView';
 
 const MainLayout: React.FC = () => {
-  const { activeView, isAuthenticated } = useInstitution();
+  const { activeView, isAuthenticated, activeInstitution, activePersona } = useInstitution();
 
   if (!isAuthenticated || activeView === 'login') {
     return <LoginView />;
   }
+
+  const canAccess = (service: typeof activeView) =>
+    activeInstitution.enabledServices.includes(service) &&
+    activePersona.allowedServices.includes(service);
+
+  const isMda =
+    activeInstitution.type === 'FEDERAL_MDA' ||
+    activeInstitution.type === 'STATE_MDA';
+
+  const isRegulatorOrMda =
+    isMda || activeInstitution.type === 'REGULATOR';
 
   const renderActiveView = () => {
     switch (activeView) {
@@ -54,19 +65,19 @@ const MainLayout: React.FC = () => {
       case 'directory':
         return <DirectoryView />;
       case 'markets':
-        return <MarketsWorkspaceView />;
+        return !isMda && canAccess('markets') ? <MarketsWorkspaceView /> : <DashboardView />;
       case 'rfqs':
-        return <RFQWorkspaceView />;
+        return !isMda && canAccess('rfqs') ? <RFQWorkspaceView /> : <DashboardView />;
       case 'trade_entry':
-        return <TradeEntryView />;
+        return !isMda && canAccess('trade_entry') ? <TradeEntryView /> : <DashboardView />;
       case 'institution_blotter':
-        return <InstitutionBlotterView />;
+        return !isMda && canAccess('institution_blotter') ? <InstitutionBlotterView /> : <DashboardView />;
       case 'community_blotter':
       case 'tickets':
       case 'blotter':
-        return <TradeBlotterView />;
+        return !isMda && canAccess('blotter') ? <TradeBlotterView /> : <DashboardView />;
       case 'settlement':
-        return <SettlementCalendarView />;
+        return !isMda && canAccess('settlement') ? <SettlementCalendarView /> : <DashboardView />;
       case 'cases':
         return <CaseManagementView />;
       case 'correspondence':
@@ -75,7 +86,7 @@ const MainLayout: React.FC = () => {
       case 'submissions':
         return <DataSubmissionsView />;
       case 'notices':
-        return <NoticesView />;
+        return isRegulatorOrMda && canAccess('notices') ? <NoticesView /> : <DashboardView />;
       case 'approvals':
         return <ApprovalsView />;
       case 'admin':

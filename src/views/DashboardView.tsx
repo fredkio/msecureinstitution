@@ -420,25 +420,29 @@ export const DashboardView: React.FC = () => {
             </div>
           </div>
 
-          <div className="space-y-2 pt-2">
-            <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Recent Bilateral Activity</div>
-            {tradesList.slice(0, 2).map((t) => (
-              <div
-                key={t.id}
-                onClick={() => setActiveView('blotter')}
-                className="p-3 bg-slate-50 hover:bg-slate-100 border border-slate-200/70 rounded-xl cursor-pointer transition text-xs"
-              >
-                <div className="flex items-center justify-between font-bold">
-                  <span className="font-mono text-[#05362a]">{t.id}</span>
-                  <span className="text-slate-900 font-mono">₦{(t.amountNgn/1e9).toFixed(1)}B @ {t.yieldRate}%</span>
-                </div>
-                <div className="text-[11px] text-slate-500 mt-1 flex justify-between">
-                  <span>{t.sellerInstitutionName}</span>
-                  <span className="text-emerald-700 font-semibold">{t.status}</span>
-                </div>
+          {activeInstitution.type !== 'FEDERAL_MDA' &&
+            activeInstitution.type !== 'STATE_MDA' &&
+            activeInstitution.enabledServices.includes('blotter') && (
+              <div className="space-y-2 pt-2">
+                <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Recent Bilateral Activity</div>
+                {tradesList.slice(0, 2).map((t) => (
+                  <div
+                    key={t.id}
+                    onClick={() => setActiveView('blotter')}
+                    className="p-3 bg-slate-50 hover:bg-slate-100 border border-slate-200/70 rounded-xl cursor-pointer transition text-xs"
+                  >
+                    <div className="flex items-center justify-between font-bold">
+                      <span className="font-mono text-[#05362a]">{t.id}</span>
+                      <span className="text-slate-900 font-mono">₦{(t.amountNgn/1e9).toFixed(1)}B @ {t.yieldRate}%</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 mt-1 flex justify-between">
+                      <span>{t.sellerInstitutionName}</span>
+                      <span className="text-emerald-700 font-semibold">{t.status}</span>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
         </div>
       </div>
     </div>

@@ -87,7 +87,7 @@ export const INITIAL_PERSONAS: Record<string, Persona> = {
     canAuthorizeCorrespondence: false,
     canApproveTrades: false,
     canManageUsers: false,
-    allowedServices: ['home', 'chat', 'inbox', 'directory', 'markets', 'rfqs', 'tickets', 'blotter', 'settlement', 'cases', 'correspondence', 'notices', 'reports', 'security', 'scenarios']
+    allowedServices: ['home', 'chat', 'inbox', 'directory', 'markets', 'rfqs', 'trade_entry', 'community_blotter', 'institution_blotter', 'tickets', 'blotter', 'settlement', 'cases', 'correspondence', 'reports', 'security', 'scenarios']
   },
   ada_okafor: {
     id: 'ada_okafor',
@@ -105,7 +105,7 @@ export const INITIAL_PERSONAS: Record<string, Persona> = {
     canAuthorizeCorrespondence: false,
     canApproveTrades: true,
     canManageUsers: false,
-    allowedServices: ['home', 'chat', 'inbox', 'directory', 'markets', 'rfqs', 'tickets', 'blotter', 'settlement', 'cases', 'correspondence', 'notices', 'reports', 'approvals', 'security', 'scenarios']
+    allowedServices: ['home', 'chat', 'inbox', 'directory', 'markets', 'rfqs', 'trade_entry', 'community_blotter', 'institution_blotter', 'tickets', 'blotter', 'settlement', 'cases', 'correspondence', 'reports', 'approvals', 'security', 'scenarios']
   },
   chika_eze: {
     id: 'chika_eze',
@@ -122,7 +122,7 @@ export const INITIAL_PERSONAS: Record<string, Persona> = {
     canAuthorizeCorrespondence: false,
     canApproveTrades: false,
     canManageUsers: false,
-    allowedServices: ['home', 'chat', 'inbox', 'directory', 'cases', 'settlement', 'correspondence', 'notices', 'reports', 'security', 'scenarios']
+    allowedServices: ['home', 'chat', 'inbox', 'directory', 'cases', 'settlement', 'correspondence', 'reports', 'security', 'scenarios']
   },
   ibrahim_musa: {
     id: 'ibrahim_musa',
@@ -139,7 +139,7 @@ export const INITIAL_PERSONAS: Record<string, Persona> = {
     canAuthorizeCorrespondence: false,
     canApproveTrades: false,
     canManageUsers: false,
-    allowedServices: ['home', 'chat', 'inbox', 'directory', 'correspondence', 'cases', 'requests', 'notices', 'reports', 'security', 'scenarios']
+    allowedServices: ['home', 'chat', 'inbox', 'directory', 'correspondence', 'cases', 'requests', 'reports', 'security', 'scenarios']
   },
   amina_bello: {
     id: 'amina_bello',
@@ -156,7 +156,7 @@ export const INITIAL_PERSONAS: Record<string, Persona> = {
     canAuthorizeCorrespondence: true,
     canApproveTrades: false,
     canManageUsers: false,
-    allowedServices: ['home', 'chat', 'inbox', 'directory', 'correspondence', 'cases', 'approvals', 'notices', 'reports', 'security', 'scenarios']
+    allowedServices: ['home', 'chat', 'inbox', 'directory', 'correspondence', 'cases', 'approvals', 'reports', 'security', 'scenarios']
   },
   meridian_admin: {
     id: 'meridian_admin',
@@ -193,7 +193,7 @@ export const INITIAL_PERSONAS: Record<string, Persona> = {
     canAuthorizeCorrespondence: false,
     canApproveTrades: false,
     canManageUsers: false,
-    allowedServices: ['home', 'chat', 'inbox', 'directory', 'markets', 'rfqs', 'tickets', 'blotter', 'settlement', 'cases', 'correspondence', 'notices', 'reports', 'security', 'scenarios']
+    allowedServices: ['home', 'chat', 'inbox', 'directory', 'markets', 'rfqs', 'trade_entry', 'community_blotter', 'institution_blotter', 'tickets', 'blotter', 'settlement', 'cases', 'correspondence', 'reports', 'security', 'scenarios']
   },
   femi_adeyemi: {
     id: 'femi_adeyemi',
@@ -210,7 +210,7 @@ export const INITIAL_PERSONAS: Record<string, Persona> = {
     canAuthorizeCorrespondence: false,
     canApproveTrades: false,
     canManageUsers: false,
-    allowedServices: ['home', 'chat', 'inbox', 'directory', 'blotter', 'settlement', 'cases', 'notices', 'reports', 'security', 'scenarios']
+    allowedServices: ['home', 'chat', 'inbox', 'directory', 'institution_blotter', 'blotter', 'settlement', 'cases', 'reports', 'security', 'scenarios']
   },
   ogechi_nwachukwu: {
     id: 'ogechi_nwachukwu',
@@ -227,7 +227,7 @@ export const INITIAL_PERSONAS: Record<string, Persona> = {
     canAuthorizeCorrespondence: false,
     canApproveTrades: false,
     canManageUsers: false,
-    allowedServices: ['home', 'chat', 'inbox', 'directory', 'cases', 'settlement', 'notices', 'reports', 'security', 'scenarios']
+    allowedServices: ['home', 'chat', 'inbox', 'directory', 'cases', 'settlement', 'reports', 'security', 'scenarios']
   },
   sanusi_garba: {
     id: 'sanusi_garba',
@@ -244,7 +244,7 @@ export const INITIAL_PERSONAS: Record<string, Persona> = {
     canAuthorizeCorrespondence: true,
     canApproveTrades: true,
     canManageUsers: false,
-    allowedServices: ['home', 'chat', 'inbox', 'directory', 'correspondence', 'approvals', 'notices', 'reports', 'security', 'scenarios']
+    allowedServices: ['home', 'chat', 'inbox', 'directory', 'correspondence', 'approvals', 'reports', 'security', 'scenarios']
   },
   summit_admin: {
     id: 'summit_admin',
@@ -280,7 +280,7 @@ export const INITIAL_PERSONAS: Record<string, Persona> = {
     canAuthorizeCorrespondence: false,
     canApproveTrades: false,
     canManageUsers: false,
-    allowedServices: ['home', 'chat', 'inbox', 'directory', 'cases', 'settlement', 'correspondence', 'notices', 'reports', 'security', 'scenarios']
+    allowedServices: ['home', 'chat', 'inbox', 'directory', 'cases', 'settlement', 'correspondence', 'reports', 'security', 'scenarios']
   },
   john_danladi: {
     id: 'john_danladi',
@@ -297,7 +297,7 @@ export const INITIAL_PERSONAS: Record<string, Persona> = {
     canAuthorizeCorrespondence: true,
     canApproveTrades: false,
     canManageUsers: false,
-    allowedServices: ['home', 'chat', 'inbox', 'directory', 'cases', 'settlement', 'correspondence', 'approvals', 'notices', 'reports', 'security', 'scenarios']
+    allowedServices: ['home', 'chat', 'inbox', 'directory', 'cases', 'settlement', 'correspondence', 'approvals', 'reports', 'security', 'scenarios']
   },
   horizon_admin: {
     id: 'horizon_admin',
@@ -434,7 +434,7 @@ export const INITIAL_INSTITUTIONS: Record<string, Institution> = {
       { name: 'Compliance', teams: ['AML/CFT', 'Regulatory Reporting', 'Institutional Sign-off'] },
       { name: 'Administration', teams: ['Identity & Access Governance', 'System Administration'] }
     ],
-    enabledServices: ['home', 'chat', 'inbox', 'directory', 'markets', 'rfqs', 'tickets', 'blotter', 'settlement', 'cases', 'correspondence', 'requests', 'notices', 'reports', 'approvals', 'admin', 'security', 'scenarios'],
+    enabledServices: ['home', 'chat', 'inbox', 'directory', 'markets', 'rfqs', 'trade_entry', 'community_blotter', 'institution_blotter', 'tickets', 'blotter', 'settlement', 'cases', 'correspondence', 'requests', 'reports', 'approvals', 'admin', 'security', 'scenarios'],
     personas: [
       INITIAL_PERSONAS.tunde_adebayo,
       INITIAL_PERSONAS.ada_okafor,
@@ -472,7 +472,7 @@ export const INITIAL_INSTITUTIONS: Record<string, Institution> = {
       { name: 'Executive Governance', teams: ['Mandate & Approval Board'] },
       { name: 'Administration', teams: ['Access Governance'] }
     ],
-    enabledServices: ['home', 'chat', 'inbox', 'directory', 'markets', 'rfqs', 'tickets', 'blotter', 'settlement', 'cases', 'correspondence', 'notices', 'reports', 'approvals', 'admin', 'security', 'scenarios'],
+    enabledServices: ['home', 'chat', 'inbox', 'directory', 'markets', 'rfqs', 'trade_entry', 'community_blotter', 'institution_blotter', 'tickets', 'blotter', 'settlement', 'cases', 'correspondence', 'reports', 'approvals', 'admin', 'security', 'scenarios'],
     personas: [
       INITIAL_PERSONAS.ngozi_umeh,
       INITIAL_PERSONAS.femi_adeyemi,
@@ -508,7 +508,7 @@ export const INITIAL_INSTITUTIONS: Record<string, Institution> = {
       { name: 'Institutional Services', teams: ['Commercial Bank Clearing Support'] },
       { name: 'Administration', teams: ['IT Operations'] }
     ],
-    enabledServices: ['home', 'chat', 'inbox', 'directory', 'cases', 'settlement', 'correspondence', 'notices', 'reports', 'approvals', 'admin', 'security', 'scenarios'],
+    enabledServices: ['home', 'chat', 'inbox', 'directory', 'cases', 'settlement', 'correspondence', 'reports', 'approvals', 'admin', 'security', 'scenarios'],
     personas: [
       INITIAL_PERSONAS.mary_okoye,
       INITIAL_PERSONAS.john_danladi,

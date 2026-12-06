@@ -69,6 +69,30 @@ export const InstitutionSidebar: React.FC = () => {
     setExpandedSections(prev => ({ ...prev, [section]: !prev[section] }));
   };
 
+  const canAccess = (service: ServiceModule) =>
+    activeInstitution.enabledServices.includes(service) &&
+    activePersona.allowedServices.includes(service);
+
+  const isMdaOrRegulator =
+    activeInstitution.type === 'REGULATOR' ||
+    activeInstitution.type === 'FEDERAL_MDA' ||
+    activeInstitution.type === 'STATE_MDA';
+
+  const isMda =
+    activeInstitution.type === 'FEDERAL_MDA' ||
+    activeInstitution.type === 'STATE_MDA';
+
+  const showMarketsSection =
+    !isMda &&
+    (canAccess('trade_entry') ||
+      canAccess('blotter') ||
+      canAccess('institution_blotter') ||
+      canAccess('markets') ||
+      canAccess('rfqs') ||
+      canAccess('settlement'));
+
+  const showBroadcastItem = isMdaOrRegulator && canAccess('notices');
+
   // Compute live badge counts
   const unreadMessagesCount = formalMessages.filter(m => m.status === 'DELIVERED').length;
   const activeCasesCount = casesList.filter(c => c.status !== 'CLOSED').length;
@@ -219,11 +243,14 @@ export const InstitutionSidebar: React.FC = () => {
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
         </button>
 
-        {/* Markets & Blotter */}
+        {/* Markets & Blotter (Hidden for MDAs and non-trading roles) */}
+        {showMarketsSection && (
         <div className="space-y-0.5">
           <button
             onClick={() => {
-              setActiveView('blotter');
+              if (canAccess('blotter')) setActiveView('blotter');
+              else if (canAccess('institution_blotter')) setActiveView('institution_blotter');
+              else if (canAccess('settlement')) setActiveView('settlement');
               toggleSection('MARKETS');
             }}
             className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-semibold transition text-left cursor-pointer ${
@@ -245,62 +272,75 @@ export const InstitutionSidebar: React.FC = () => {
 
           {expandedSections.MARKETS && (
             <div className="pl-9 space-y-1 pt-0.5">
-              <button
-                onClick={() => setActiveView('trade_entry')}
-                className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer ${
-                  activeView === 'trade_entry' ? 'text-emerald-400 font-bold bg-emerald-950/40' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <span>Trade Entry</span>
-              </button>
-              <button
-                onClick={() => setActiveView('blotter')}
-                className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer flex items-center justify-between ${
-                  activeView === 'blotter' || activeView === 'tickets' || activeView === 'community_blotter'
-                    ? 'text-emerald-400 font-bold bg-emerald-950/40'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <span>Trade Blotter (Community)</span>
-                <span className="px-1.5 py-0.2 text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 rounded">
-                  LIVE
-                </span>
-              </button>
-              <button
-                onClick={() => setActiveView('institution_blotter')}
-                className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer ${
-                  activeView === 'institution_blotter' ? 'text-emerald-400 font-bold bg-emerald-950/40' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <span>Institution Blotter</span>
-              </button>
-              <button
-                onClick={() => setActiveView('markets')}
-                className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer ${
-                  activeView === 'markets' ? 'text-emerald-400 font-bold bg-emerald-950/40' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <span>Markets & Quotes</span>
-              </button>
-              <button
-                onClick={() => setActiveView('rfqs')}
-                className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer ${
-                  activeView === 'rfqs' ? 'text-emerald-400 font-bold bg-emerald-950/40' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <span>RFQ Workspace</span>
-              </button>
-              <button
-                onClick={() => setActiveView('settlement')}
-                className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer ${
-                  activeView === 'settlement' ? 'text-emerald-400 font-bold bg-emerald-950/40' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <span>Settlement</span>
-              </button>
+              {canAccess('trade_entry') && (
+                <button
+                  onClick={() => setActiveView('trade_entry')}
+                  className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer ${
+                    activeView === 'trade_entry' ? 'text-emerald-400 font-bold bg-emerald-950/40' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <span>Trade Entry</span>
+                </button>
+              )}
+              {canAccess('blotter') && (
+                <button
+                  onClick={() => setActiveView('blotter')}
+                  className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer flex items-center justify-between ${
+                    activeView === 'blotter' || activeView === 'tickets' || activeView === 'community_blotter'
+                      ? 'text-emerald-400 font-bold bg-emerald-950/40'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <span>Trade Blotter (Community)</span>
+                  <span className="px-1.5 py-0.2 text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 rounded">
+                    LIVE
+                  </span>
+                </button>
+              )}
+              {canAccess('institution_blotter') && (
+                <button
+                  onClick={() => setActiveView('institution_blotter')}
+                  className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer ${
+                    activeView === 'institution_blotter' ? 'text-emerald-400 font-bold bg-emerald-950/40' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <span>Institution Blotter</span>
+                </button>
+              )}
+              {canAccess('markets') && (
+                <button
+                  onClick={() => setActiveView('markets')}
+                  className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer ${
+                    activeView === 'markets' ? 'text-emerald-400 font-bold bg-emerald-950/40' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <span>Markets & Quotes</span>
+                </button>
+              )}
+              {canAccess('rfqs') && (
+                <button
+                  onClick={() => setActiveView('rfqs')}
+                  className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer ${
+                    activeView === 'rfqs' ? 'text-emerald-400 font-bold bg-emerald-950/40' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <span>RFQ Workspace</span>
+                </button>
+              )}
+              {canAccess('settlement') && (
+                <button
+                  onClick={() => setActiveView('settlement')}
+                  className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer ${
+                    activeView === 'settlement' ? 'text-emerald-400 font-bold bg-emerald-950/40' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <span>Settlement</span>
+                </button>
+              )}
             </div>
           )}
         </div>
+        )}
 
         {/* Communications (Expanded to Broadcast & Notifications as in Screenshot) */}
         <div className="space-y-0.5">
@@ -321,17 +361,19 @@ export const InstitutionSidebar: React.FC = () => {
 
           {expandedSections.COMMUNICATIONS && (
             <div className="pl-4 space-y-1 pt-0.5">
-              <button
-                onClick={() => setActiveView('notices')}
-                className={`w-full flex items-center space-x-2.5 px-3.5 py-2 text-xs rounded-xl transition cursor-pointer ${
-                  activeView === 'notices'
-                    ? 'bg-[#008751] text-white font-bold shadow-md'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span>Broadcast</span>
-              </button>
+              {showBroadcastItem && (
+                <button
+                  onClick={() => setActiveView('notices')}
+                  className={`w-full flex items-center space-x-2.5 px-3.5 py-2 text-xs rounded-xl transition cursor-pointer ${
+                    activeView === 'notices'
+                      ? 'bg-[#008751] text-white font-bold shadow-md'
+                      : 'text-slate-300 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  <span>Broadcast</span>
+                </button>
+              )}
               <button
                 onClick={() => setActiveView('requests')}
                 className="w-full flex items-center space-x-2.5 px-3.5 py-2 text-xs rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition cursor-pointer"

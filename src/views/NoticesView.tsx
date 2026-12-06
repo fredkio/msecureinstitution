@@ -303,7 +303,24 @@ export const NoticesView: React.FC = () => {
     activeInstitution.id === 'CBN' ||
     activeInstitution.id === 'FRSA' ||
     activeInstitution.type === 'REGULATOR' ||
-    activeInstitution.type === 'FEDERAL_MDA';
+    activeInstitution.type === 'FEDERAL_MDA' ||
+    activeInstitution.type === 'STATE_MDA';
+
+  if (!isRegulatorOrMda) {
+    return (
+      <div className="p-8 max-w-3xl mx-auto">
+        <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-3 shadow-xs">
+          <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto">
+            <ShieldCheck className="w-6 h-6 text-amber-700" />
+          </div>
+          <h2 className="text-lg font-extrabold text-slate-950">Broadcast Module Restricted</h2>
+          <p className="text-xs text-slate-600 max-w-md mx-auto">
+            Creating and managing network broadcasts is restricted to the <strong>Central Bank of Nigeria (CBN)</strong> and authorised <strong>Government MDAs</strong>. Commercial Banks and OFIs receive circulars via Notifications and Inbox.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   // Tabs: 'LIST' or 'COMPOSE'
   const [activeTab, setActiveTab] = useState<'LIST' | 'COMPOSE'>('LIST');
