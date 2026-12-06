@@ -95,7 +95,12 @@ export const InstitutionSidebar: React.FC = () => {
 
   // Compute live badge counts
   const unreadMessagesCount = formalMessages.filter(m => m.status === 'DELIVERED').length;
-  const activeCasesCount = casesList.filter(c => c.status !== 'CLOSED').length;
+  const activeCasesCount = casesList.filter(
+    c =>
+      c.status !== 'CLOSED' &&
+      (c.originatingInstitutionId === activeInstitution.id ||
+        c.receivingInstitutionId === activeInstitution.id)
+  ).length;
   const pendingApprovalsCount = 
     tradesList.filter(t => t.status === 'PENDING_SUPERVISOR_APPROVAL').length +
     correspondenceList.filter(c => c.status === 'PENDING_APPROVAL').length +
@@ -215,14 +220,16 @@ export const InstitutionSidebar: React.FC = () => {
                 <span>Inbox</span>
                 {unreadMessagesCount > 0 && <span className="font-bold text-[#008751]">{unreadMessagesCount}</span>}
               </button>
-              <button
-                onClick={() => setActiveView('exchange')}
-                className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer flex justify-between ${
-                  activeView === 'exchange' ? 'bg-[#008751] text-white font-bold rounded-lg shadow-sm' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <span>Message Exchange</span>
-              </button>
+              {canAccess('exchange') && (
+                <button
+                  onClick={() => setActiveView('exchange')}
+                  className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer flex justify-between ${
+                    activeView === 'exchange' ? 'bg-[#008751] text-white font-bold rounded-lg shadow-sm' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <span>Message Exchange</span>
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -386,24 +393,26 @@ export const InstitutionSidebar: React.FC = () => {
         </div>
 
         {/* Case & Discrepancy Operations */}
-        <button
-          onClick={() => setActiveView('cases')}
-          className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-semibold transition text-left cursor-pointer ${
-            activeView === 'cases'
-              ? 'bg-[#008751] text-white shadow-md font-bold'
-              : 'text-slate-300 hover:text-white hover:bg-white/5'
-          }`}
-        >
-          <div className="flex items-center space-x-3">
-            <FolderLock className="w-4 h-4 shrink-0" />
-            <span>Disputes & Cases</span>
-          </div>
-          {activeCasesCount > 0 && (
-            <span className="px-1.5 py-0.2 text-[10px] font-bold bg-amber-500 text-slate-950 rounded-full">
-              {activeCasesCount}
-            </span>
-          )}
-        </button>
+        {canAccess('cases') && (
+          <button
+            onClick={() => setActiveView('cases')}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-semibold transition text-left cursor-pointer ${
+              activeView === 'cases'
+                ? 'bg-[#008751] text-white shadow-md font-bold'
+                : 'text-slate-300 hover:text-white hover:bg-white/5'
+            }`}
+          >
+            <div className="flex items-center space-x-3">
+              <FolderLock className="w-4 h-4 shrink-0" />
+              <span>Disputes & Cases</span>
+            </div>
+            {activeCasesCount > 0 && (
+              <span className="px-1.5 py-0.2 text-[10px] font-bold bg-amber-500 text-slate-950 rounded-full">
+                {activeCasesCount}
+              </span>
+            )}
+          </button>
+        )}
 
         {/* Statutory Correspondence */}
         <button

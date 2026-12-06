@@ -104,7 +104,16 @@ export const MessageExchangeView: React.FC = () => {
   const rejectedCount = exchangeMessages.filter(m => m.status === 'Rejected').length;
   const sovereignCount = exchangeMessages.filter(m => m.protocol === 'SOVEREIGN_NSMS' || m.type.startsWith('NSM-')).length;
 
-  const filteredMessages = exchangeMessages.filter(m => {
+  const activeBankCode = DOMESTIC_BANK_ROUTINGS[activeInstitution.id]?.cbnCode;
+  const activePersonaNames = new Set(activeInstitution.personas.map(p => p.name));
+
+  const institutionExchangeMessages = exchangeMessages.filter(m =>
+    m.counterpartyInstitutionId === activeInstitution.id ||
+    (activeBankCode && m.originatorBankCode === activeBankCode) ||
+    activePersonaNames.has(m.createdBy)
+  );
+
+  const filteredMessages = institutionExchangeMessages.filter(m => {
     if (directionFilter !== 'ALL' && m.direction !== directionFilter) return false;
     if (statusFilter !== 'ALL' && m.status !== statusFilter) return false;
     const isSovereign = m.protocol === 'SOVEREIGN_NSMS' || m.type.startsWith('NSM-');

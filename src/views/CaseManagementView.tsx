@@ -32,13 +32,19 @@ export const CaseManagementView: React.FC = () => {
     activeInstitution
   } = useInstitution();
 
-  const [selectedCaseId, setSelectedCaseId] = useState<string>(casesList[0]?.id || 'MSC-CASE-200284');
+  const institutionCases = casesList.filter(
+    c =>
+      c.originatingInstitutionId === activeInstitution.id ||
+      c.receivingInstitutionId === activeInstitution.id
+  );
+
+  const [selectedCaseId, setSelectedCaseId] = useState<string>(institutionCases[0]?.id || '');
   const [resolutionText, setResolutionText] = useState('');
   const [refundNgn, setRefundNgn] = useState('1200000');
   const [isProposingResolution, setIsProposingResolution] = useState(false);
   const [evidenceName, setEvidenceName] = useState('');
 
-  const currentCase = casesList.find(c => c.id === selectedCaseId) || casesList[0];
+  const currentCase = institutionCases.find(c => c.id === selectedCaseId) || institutionCases[0];
 
   const handleProposeResolutionSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,7 +78,7 @@ export const CaseManagementView: React.FC = () => {
         </div>
 
         <div className="overflow-y-auto flex-1 divide-y divide-slate-100">
-          {casesList.map((c) => {
+          {institutionCases.map((c) => {
             const isSelected = c.id === selectedCaseId;
             return (
               <div

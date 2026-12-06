@@ -61,7 +61,7 @@ const MainLayout: React.FC = () => {
       case 'inbox':
         return <MessagesInboxView />;
       case 'exchange':
-        return <MessageExchangeView />;
+        return canAccess('exchange') ? <MessageExchangeView /> : <DashboardView />;
       case 'directory':
         return <DirectoryView />;
       case 'markets':
@@ -79,7 +79,7 @@ const MainLayout: React.FC = () => {
       case 'settlement':
         return !isMda && canAccess('settlement') ? <SettlementCalendarView /> : <DashboardView />;
       case 'cases':
-        return <CaseManagementView />;
+        return canAccess('cases') ? <CaseManagementView /> : <DashboardView />;
       case 'correspondence':
       case 'requests':
         return <CorrespondenceView />;
