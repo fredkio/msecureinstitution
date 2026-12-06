@@ -299,20 +299,36 @@ export const BlotterGrid: React.FC<BlotterGridProps> = ({
         );
       case 'origin':
         return <span className="font-mono text-[10px] font-bold text-amber-400">{row.origin}</span>;
-      case 'respond':
+      case 'respond': {
+        const isCommunity = row.source === 'COMMUNITY_QUOTE';
+        const isOwn = Boolean(row.isOwnQuote);
+        const btnLabel = isCommunity
+          ? isOwn
+            ? 'Own Quote'
+            : row.side === 'Buy'
+              ? 'Sell at bid'
+              : 'Buy at offer'
+          : 'Respond';
         return (
           <button
             type="button"
-            disabled={!canTrade || row.status === 'Cancelled'}
+            disabled={!canTrade || row.status === 'Cancelled' || isOwn}
             onClick={e => {
               e.stopPropagation();
               onOpenRespond(row);
             }}
-            className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-600/90 hover:bg-sky-500 text-white shadow-xs hover:shadow-[0_0_8px_rgba(56,189,248,0.5)] disabled:opacity-35 transition cursor-pointer disabled:cursor-not-allowed"
+            className={`px-2 py-0.5 rounded-full text-[10px] font-bold text-white shadow-xs disabled:opacity-35 transition cursor-pointer disabled:cursor-not-allowed ${
+              isCommunity && !isOwn
+                ? row.side === 'Buy'
+                  ? 'bg-rose-600 hover:bg-rose-500'
+                  : 'bg-emerald-600 hover:bg-emerald-500'
+                : 'bg-sky-600/90 hover:bg-sky-500 hover:shadow-[0_0_8px_rgba(56,189,248,0.5)]'
+            }`}
           >
-            Respond
+            {btnLabel}
           </button>
         );
+      }
       case 'details':
         return (
           <button

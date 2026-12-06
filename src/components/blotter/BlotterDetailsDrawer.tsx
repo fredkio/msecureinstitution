@@ -166,11 +166,15 @@ export const BlotterDetailsDrawer: React.FC<BlotterDetailsDrawerProps> = ({
                 <div className="grid grid-cols-2 gap-3 text-[11px]">
                   <div>
                     <span className="text-slate-500 block">Counterparty</span>
-                    <span className="font-semibold">{row.counterpartyName}</span>
+                    <span className="font-semibold">
+                      {row.status === 'Traded' ? row.counterpartyName : 'Anonymous Participant'}
+                    </span>
                   </div>
                   <div>
                     <span className="text-slate-500 block">Creator / Desk</span>
-                    <span className="font-semibold">{row.creator}</span>
+                    <span className="font-semibold">
+                      {row.status === 'Traded' ? row.creator : 'Anonymous'}
+                    </span>
                   </div>
                   <div>
                     <span className="text-slate-500 block">Notional Value</span>

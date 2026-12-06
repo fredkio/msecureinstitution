@@ -254,12 +254,17 @@ export const InstitutionSidebar: React.FC = () => {
                 <span>Trade Entry</span>
               </button>
               <button
-                onClick={() => setActiveView('community_blotter')}
-                className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer ${
-                  activeView === 'community_blotter' ? 'text-emerald-400 font-bold bg-emerald-950/40' : 'text-slate-400 hover:text-white'
+                onClick={() => setActiveView('blotter')}
+                className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer flex items-center justify-between ${
+                  activeView === 'blotter' || activeView === 'tickets' || activeView === 'community_blotter'
+                    ? 'text-emerald-400 font-bold bg-emerald-950/40'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <span>Community Blotter</span>
+                <span>Trade Blotter (Community)</span>
+                <span className="px-1.5 py-0.2 text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 rounded">
+                  LIVE
+                </span>
               </button>
               <button
                 onClick={() => setActiveView('institution_blotter')}
@@ -268,19 +273,6 @@ export const InstitutionSidebar: React.FC = () => {
                 }`}
               >
                 <span>Institution Blotter</span>
-              </button>
-              <button
-                onClick={() => setActiveView('blotter')}
-                className={`w-full text-left py-1.5 px-3 rounded-lg text-xs transition cursor-pointer flex items-center justify-between ${
-                  activeView === 'blotter' || activeView === 'tickets'
-                    ? 'text-emerald-400 font-bold bg-emerald-950/40'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <span>Trade Blotter</span>
-                <span className="px-1.5 py-0.2 text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 rounded">
-                  LIVE
-                </span>
               </button>
               <button
                 onClick={() => setActiveView('markets')}

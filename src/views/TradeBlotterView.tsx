@@ -11,6 +11,7 @@ import {
 import {
   DEFAULT_BLOTTER_COLUMNS,
   DEFAULT_VIEW_PRESETS,
+  normalizeCommunityQuote,
   normalizeExchangeMessage,
   normalizeRFQ,
   normalizeTradeTicket
@@ -35,6 +36,9 @@ export const TradeBlotterView: React.FC = () => {
     tradesList,
     rfqsList,
     exchangeMessages,
+    communityQuotes,
+    acceptCommunityQuote,
+    cancelOwnFirmQuote,
     activeInstitutionId,
     activeInstitution,
     activePersona,
@@ -120,11 +124,12 @@ export const TradeBlotterView: React.FC = () => {
 
   // Normalize all live platform deals + merge with seeded market IOIs
   const allRows = useMemo(() => {
+    const communityRows = communityQuotes.map(normalizeCommunityQuote);
     const tradeRows = tradesList.map(t => normalizeTradeTicket(t, activeInstitutionId));
     const rfqRows = rfqsList.map(r => normalizeRFQ(r));
     const exgRows = exchangeMessages.map(m => normalizeExchangeMessage(m));
-    return [...tradeRows, ...rfqRows, ...exgRows, ...marketRows];
-  }, [tradesList, rfqsList, exchangeMessages, marketRows, activeInstitutionId]);
+    return [...communityRows, ...tradeRows, ...rfqRows, ...exgRows, ...marketRows];
+  }, [communityQuotes, tradesList, rfqsList, exchangeMessages, marketRows, activeInstitutionId]);
 
   useEffect(() => {
     marketIdsRef.current = marketRows.map(r => r.id);
@@ -415,7 +420,10 @@ export const TradeBlotterView: React.FC = () => {
     notes: string
   ) => {
     const nowTime = new Date().toTimeString().slice(0, 8);
-    if (row.source === 'TRADE_TICKET') {
+    if (row.source === 'COMMUNITY_QUOTE') {
+      const idempKey = `EXEC-${row.sourceId}-${activeInstitutionId}-${Date.now()}`;
+      acceptCommunityQuote(row.sourceId, idempKey, row.quoteVersion);
+    } else if (row.source === 'TRADE_TICKET') {
       confirmTradeCounterparty(row.sourceId);
     } else if (row.source === 'RFQ') {
       submitRFQQuote(row.sourceId, yieldOrPx, Number((100 - (yieldOrPx - 18) * 1.4).toFixed(3)));
@@ -485,7 +493,9 @@ export const TradeBlotterView: React.FC = () => {
 
   const handleConfirmCancel = (row: BlotterRow, reason: string) => {
     const nowTime = new Date().toTimeString().slice(0, 8);
-    if (row.source === 'TRADE_TICKET') {
+    if (row.source === 'COMMUNITY_QUOTE') {
+      cancelOwnFirmQuote(row.sourceId);
+    } else if (row.source === 'TRADE_TICKET') {
       cancelTradeTicket(row.sourceId, reason);
     } else if (row.source === 'RFQ') {
       cancelRFQ(row.sourceId, reason);

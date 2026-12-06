@@ -111,27 +111,27 @@ export function generateSeedBlotterRows(count: number = 500): BlotterRow[] {
       referenceIndex: Number((inst.idx + ((i % 9) - 4) * 0.03).toFixed(2)),
       delta: Number((((i % 11) - 5) * 0.08).toFixed(2)),
       marketPct: Number((((i % 15) - 7) * 0.05).toFixed(2)),
-      creator,
-      creatorCustomer: customer,
+      creator: status === 'Traded' ? creator : 'ANONYMOUS',
+      creatorCustomer: status === 'Traded' ? customer : 'ANONYMOUS PARTICIPANT',
       origin,
       instructions: INSTRUCTIONS[i % INSTRUCTIONS.length],
       currency: inst.desc.startsWith('USD') ? 'USD' : 'NGN',
       notionalNgn: notional,
-      counterpartyName: customer.split('/')[0] + ' Bank Plc',
+      counterpartyName: status === 'Traded' ? customer.split('/')[0] + ' Bank Plc' : 'Anonymous Participant',
       settlementDate: '2026-09-01',
       rawStatus: status.toUpperCase(),
       tags: Array.from(new Set(tags)),
       timeline: [
         {
           timestamp: `${timeStr} WAT`,
-          actor: creator,
+          actor: status === 'Traded' ? creator : 'Anonymous Participant',
           status: 'New',
           action: `IOI Created via ${origin} (${side} ${inst.desc})`
         },
         ...(status === 'Replaced'
           ? [{
               timestamp: `${timeStr} WAT`,
-              actor: creator,
+              actor: 'Anonymous Participant',
               status: 'Replaced',
               action: `Price/Size replaced to ${bidPx} / ${askPx}`
             }]
@@ -147,23 +147,33 @@ export function generateSeedBlotterRows(count: number = 500): BlotterRow[] {
         ...(status === 'Cancelled'
           ? [{
               timestamp: `${timeStr} WAT`,
-              actor: creator,
+              actor: 'Anonymous Participant',
               status: 'Cancelled',
               action: `IOI Cancelled by desk`
             }]
           : [])
       ],
-      rawPayload: {
-        ioiId: id,
-        instrument: inst.desc,
-        side,
-        bidPx,
-        askPx,
-        refPx,
-        origin,
-        creator,
-        customer
-      }
+      rawPayload: status === 'Traded'
+        ? {
+            ioiId: id,
+            instrument: inst.desc,
+            side,
+            bidPx,
+            askPx,
+            refPx,
+            origin,
+            creator,
+            customer
+          }
+        : {
+            ioiId: id,
+            instrument: inst.desc,
+            side,
+            bidPx,
+            askPx,
+            refPx,
+            origin
+          }
     });
   }
 

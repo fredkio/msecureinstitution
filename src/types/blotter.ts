@@ -2,7 +2,7 @@ import { InstitutionId } from './institution';
 
 export type BlotterStatus = 'New' | 'Traded' | 'Replaced' | 'Cancelled';
 export type BlotterSide = 'Buy' | 'Sell' | 'Two Way';
-export type BlotterSource = 'TRADE_TICKET' | 'RFQ' | 'EXCHANGE_MSG' | 'MARKET_IOI';
+export type BlotterSource = 'COMMUNITY_QUOTE' | 'TRADE_TICKET' | 'RFQ' | 'EXCHANGE_MSG' | 'MARKET_IOI';
 export type StreamConnectionStatus = 'CONNECTED' | 'RECONNECTING' | 'DISCONNECTED' | 'PAUSED';
 
 export interface BlotterTimelineEvent {
@@ -51,6 +51,8 @@ export interface BlotterRow {
   settlementDate: string;
   settlementStatus?: string;
   rawStatus: string;
+  isOwnQuote?: boolean;
+  quoteVersion?: number;
   tags: string[]; // Quick-filter tags e.g., ['ETE', 'IB', 'OPX']
   timeline: BlotterTimelineEvent[];
   rawPayload: Record<string, unknown>;

@@ -1,4 +1,5 @@
 import { ExchangeMessage, InstitutionId, RFQRequest, TradeTicket } from '../types/institution';
+import { CommunityQuoteDTO } from '../types/trading';
 import {
   BlotterColumnId,
   BlotterColumnMeta,
@@ -119,6 +120,68 @@ function mapTradeStatusToBlotter(status: TradeTicket['status']): BlotterStatus {
   }
 }
 
+export function normalizeCommunityQuote(q: CommunityQuoteDTO): BlotterRow {
+  const isBid = q.side === 'BID';
+  const isFx = q.category === 'FX';
+  const sizeLots = isFx
+    ? Math.round(q.quantity / 1_000) // K USD/EUR/GBP
+    : Math.round(q.quantity / 1_000_000); // Millions NGN
+  const notionalNgn = isFx ? q.quantity * q.rateOrPrice : q.quantity;
+  const tags = ['ETE', isFx ? 'OPX' : 'DES', 'OMON'];
+  if (notionalNgn >= 2_000_000_000) tags.push('HVG');
+
+  return {
+    id: `QTE-${q.quoteId}`,
+    source: 'COMMUNITY_QUOTE',
+    sourceId: q.quoteId,
+    lastUpdateTime: extractHHMMSS(q.postedAt),
+    lastUpdateEpoch: Date.now(),
+    status: 'New',
+    ratio: isFx ? q.fxPair || 'FX' : 'T+2',
+    strategyDescription: isFx
+      ? `${q.instrument} (${q.fxPair}) • ${q.rateQuotation}`
+      : `${q.instrument} • ${q.rateOrPrice.toFixed(2)}%`,
+    side: isBid ? 'Buy' : 'Sell',
+    bidSize: isBid ? sizeLots : null,
+    bidPxDelta: isBid ? 0.0 : null,
+    bidPrice: isBid ? q.rateOrPrice : null,
+    midPxDelta: 0.0,
+    askPrice: !isBid ? q.rateOrPrice : null,
+    askPxDelta: !isBid ? 0.0 : null,
+    askSize: !isBid ? sizeLots : null,
+    refPrice: q.rateOrPrice,
+    referenceIndex: q.rateOrPrice,
+    delta: isBid ? 0.5 : -0.5,
+    marketPct: 0.0,
+    // Strictly preserve pre-trade anonymity: never expose posting institution or user
+    creator: 'ANONYMOUS',
+    creatorCustomer: q.isOwnQuote ? 'OWN INSTITUTION' : 'ANONYMOUS PARTICIPANT',
+    origin: 'ETE',
+    instructions: q.isOwnQuote
+      ? 'Own firm quote (self-acceptance blocked)'
+      : isBid
+        ? `Full size: ${q.quantityCurrency} ${q.quantity.toLocaleString()} • Sell at bid`
+        : `Full size: ${q.quantityCurrency} ${q.quantity.toLocaleString()} • Buy at offer`,
+    currency: q.quantityCurrency === 'USD' ? 'USD' : 'NGN',
+    notionalNgn,
+    counterpartyName: 'Anonymous Participant',
+    settlementDate: 'T+2',
+    rawStatus: q.status,
+    isOwnQuote: q.isOwnQuote,
+    quoteVersion: q.version,
+    tags,
+    timeline: [
+      {
+        timestamp: q.postedAt,
+        actor: 'Anonymous Participant',
+        status: 'New',
+        action: `Firm ${q.side} posted (${q.quantityCurrency} ${q.quantity.toLocaleString()} @ ${q.rateOrPrice} ${q.quoteConvention})`
+      }
+    ],
+    rawPayload: q as unknown as Record<string, unknown>
+  };
+}
+
 export function normalizeTradeTicket(
   trade: TradeTicket,
   activeInstitutionId: InstitutionId
@@ -139,13 +202,16 @@ export function normalizeTradeTicket(
   if (trade.instrumentType === 'COMMERCIAL_PAPER') tags.push('CP');
   if (trade.instrumentType === 'FGN_BOND' || trade.instrumentType === 'TREASURY_BILL') tags.push('DES', 'OMON');
 
+  const mappedStatus = mapTradeStatusToBlotter(trade.status);
+  const isExecuted = mappedStatus === 'Traded';
+
   return {
     id: `TRD-${trade.id}`,
     source: 'TRADE_TICKET',
     sourceId: trade.id,
     lastUpdateTime: timeStr,
     lastUpdateEpoch: Date.now(),
-    status: mapTradeStatusToBlotter(trade.status),
+    status: mappedStatus,
     ratio: trade.settlementConvention?.split(' ')[0] || 'T+2',
     strategyDescription: `${trade.instrument} • ${trade.yieldRate.toFixed(2)}% YLD`,
     side,
@@ -160,8 +226,8 @@ export function normalizeTradeTicket(
     referenceIndex: trade.yieldRate,
     delta: Number((isBuyer ? 0.45 : -0.45).toFixed(2)),
     marketPct: Number((trade.yieldRate - 18.0).toFixed(2)),
-    creator: (isBuyer ? trade.buyerDealerName : trade.sellerDealerName).toUpperCase(),
-    creatorCustomer: isBuyer ? trade.sellerInstitutionName : trade.buyerInstitutionName,
+    creator: isExecuted ? (isBuyer ? trade.buyerDealerName : trade.sellerDealerName).toUpperCase() : 'ANONYMOUS',
+    creatorCustomer: isExecuted ? (isBuyer ? trade.sellerInstitutionName : trade.buyerInstitutionName) : 'ANONYMOUS PARTICIPANT',
     origin: trade.originatingChatId ? 'IB' : trade.originatingRfqId ? 'RFQ' : 'TRD',
     instructions: trade.amendmentProposed
       ? `Amend v${trade.currentVersion + 1}: ${trade.amendmentProposed.reason}`
@@ -170,19 +236,21 @@ export function normalizeTradeTicket(
         : `Via ${trade.settlementConvention}`,
     currency: 'NGN',
     notionalNgn: trade.amountNgn,
-    counterpartyInstitutionId: isBuyer ? trade.sellerInstitutionId : trade.buyerInstitutionId,
-    counterpartyName: isBuyer ? trade.sellerInstitutionName : trade.buyerInstitutionName,
+    counterpartyInstitutionId: isExecuted ? (isBuyer ? trade.sellerInstitutionId : trade.buyerInstitutionId) : undefined,
+    counterpartyName: isExecuted ? (isBuyer ? trade.sellerInstitutionName : trade.buyerInstitutionName) : 'Anonymous Participant',
     settlementDate: trade.settlementDate,
     settlementStatus: trade.settlementStatus,
     rawStatus: trade.status,
     tags,
     timeline: trade.auditTrail.map(a => ({
       timestamp: a.timestamp,
-      actor: a.actor,
-      status: mapTradeStatusToBlotter(trade.status),
+      actor: isExecuted ? a.actor : 'Anonymous Participant',
+      status: mappedStatus,
       action: a.action
     })),
-    rawPayload: trade as unknown as Record<string, unknown>
+    rawPayload: isExecuted
+      ? (trade as unknown as Record<string, unknown>)
+      : { id: trade.id, instrument: trade.instrument, amountNgn: trade.amountNgn, yieldRate: trade.yieldRate, status: trade.status }
   };
 }
 
@@ -224,32 +292,34 @@ export function normalizeRFQ(rfq: RFQRequest): BlotterRow {
     referenceIndex: baseYield,
     delta: rfq.side === 'BUY' ? 0.35 : -0.35,
     marketPct: Number((baseYield - 18.0).toFixed(2)),
-    creator: rfq.initiatingDealerName.toUpperCase(),
-    creatorCustomer: rfq.selectedCounterparties.map(c => c.institutionName.split(' ')[0]).join('/') || 'MARKET',
+    creator: status === 'Traded' ? rfq.initiatingDealerName.toUpperCase() : 'ANONYMOUS',
+    creatorCustomer: status === 'Traded' ? (rfq.selectedCounterparties.map(c => c.institutionName.split(' ')[0]).join('/') || 'MARKET') : 'ANONYMOUS PARTICIPANT',
     origin: 'RFQ',
     instructions: `${rfq.quotes.length} quote(s) • Exp ${rfq.expiresAt}`,
     currency: 'NGN',
     notionalNgn: rfq.amountNgn,
-    counterpartyInstitutionId: rfq.selectedCounterparties[0]?.institutionId,
-    counterpartyName: rfq.selectedCounterparties[0]?.institutionName || rfq.initiatingInstitutionName,
+    counterpartyInstitutionId: status === 'Traded' ? rfq.selectedCounterparties[0]?.institutionId : undefined,
+    counterpartyName: status === 'Traded' ? (rfq.selectedCounterparties[0]?.institutionName || rfq.initiatingInstitutionName) : 'Anonymous Participant',
     settlementDate: rfq.settlementDate,
     rawStatus: rfq.status,
     tags,
     timeline: [
       {
         timestamp: rfq.createdAt,
-        actor: rfq.initiatingDealerName,
+        actor: status === 'Traded' ? rfq.initiatingDealerName : 'Anonymous Participant',
         status: 'New',
         action: `Initiated RFQ ${rfq.id} for ₦${(rfq.amountNgn / 1e9).toFixed(2)}B`
       },
       ...rfq.quotes.map(q => ({
         timestamp: q.validUntil,
-        actor: q.dealerName,
+        actor: status === 'Traded' ? q.dealerName : 'Anonymous Participant',
         status: 'Replaced' as BlotterStatus,
         action: `Quoted ${q.yieldRate}% (Px ${q.price})`
       }))
     ],
-    rawPayload: rfq as unknown as Record<string, unknown>
+    rawPayload: status === 'Traded'
+      ? (rfq as unknown as Record<string, unknown>)
+      : { id: rfq.id, instrument: rfq.instrument, side: rfq.side, amountNgn: rfq.amountNgn, status: rfq.status }
   };
 }
 

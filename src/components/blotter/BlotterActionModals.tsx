@@ -112,11 +112,21 @@ export const BlotterActionModal: React.FC<ActionModalProps> = ({
           <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-900/70 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
             <div className="font-bold text-amber-400 truncate">{row.strategyDescription}</div>
             <div className="text-[11px] text-slate-400 mt-0.5">
-              Counterparty: {row.counterpartyName} • Side: {row.side}
+              Counterparty: {row.status === 'Traded' ? row.counterpartyName : 'Anonymous Participant (disclosed after execution)'} •{' '}
+              {row.source === 'COMMUNITY_QUOTE'
+                ? row.side === 'Buy'
+                  ? 'Your Direction: SELL (Sell at bid)'
+                  : 'Your Direction: BUY (Buy at offer)'
+                : `Side: ${row.side}`}
             </div>
+            {row.source === 'COMMUNITY_QUOTE' && (
+              <div className="text-[11px] font-mono text-emerald-300 mt-1">
+                Full Quoted Quantity Only: {row.currency} {(row.notionalNgn / (row.currency === 'USD' ? (row.refPrice || 1) : 1)).toLocaleString()} @ {row.refPrice}
+              </div>
+            )}
           </div>
 
-          {mode !== 'CANCEL' && (
+          {mode !== 'CANCEL' && row.source !== 'COMMUNITY_QUOTE' && (
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block font-semibold mb-1 text-slate-400">

@@ -107,10 +107,10 @@ export const TradeEntryView: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => setActiveView('community_blotter')}
+          onClick={() => setActiveView('blotter')}
           className="px-4 py-2.5 bg-[#10b981] hover:bg-[#059669] text-slate-950 font-bold text-xs rounded-xl shadow transition cursor-pointer flex items-center gap-2"
         >
-          <span>View Community Blotter</span>
+          <span>View Trade Blotter (Community)</span>
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>

@@ -59,10 +59,9 @@ const MainLayout: React.FC = () => {
         return <RFQWorkspaceView />;
       case 'trade_entry':
         return <TradeEntryView />;
-      case 'community_blotter':
-        return <CommunityBlotterView />;
       case 'institution_blotter':
         return <InstitutionBlotterView />;
+      case 'community_blotter':
       case 'tickets':
       case 'blotter':
         return <TradeBlotterView />;
