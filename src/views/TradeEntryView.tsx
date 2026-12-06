@@ -234,7 +234,7 @@ export const TradeEntryView: React.FC = () => {
               <input
                 type="number"
                 min="1"
-                step={isFx ? '10000' : '1000000'}
+                step="any"
                 value={quantity}
                 onChange={e => setQuantity(e.target.value)}
                 required
@@ -254,7 +254,7 @@ export const TradeEntryView: React.FC = () => {
               <input
                 type="number"
                 min="0.0001"
-                step="0.01"
+                step="any"
                 value={rateOrPrice}
                 onChange={e => setRateOrPrice(e.target.value)}
                 required
