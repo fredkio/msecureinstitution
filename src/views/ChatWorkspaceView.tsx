@@ -55,8 +55,12 @@ export const ChatWorkspaceView: React.FC = () => {
   const [isEndChatConfirmOpen, setIsEndChatConfirmOpen] = useState(false);
   const [isExtractorModalOpen, setIsExtractorModalOpen] = useState(false);
 
-  const activeThreads = chatThreads.filter(t => t.status !== 'ENDED');
-  const historyThreads = chatThreads.filter(t => t.status === 'ENDED');
+  // Institution-scoped threads: each institution ONLY sees channels it participates in
+  const institutionThreads = chatThreads.filter(t =>
+    t.participantInstitutionIds.includes(activeInstitution.id)
+  );
+  const activeThreads = institutionThreads.filter(t => t.status !== 'ENDED');
+  const historyThreads = institutionThreads.filter(t => t.status === 'ENDED');
 
   const currentList = (chatTab === 'ACTIVE' ? activeThreads : historyThreads).filter(t =>
     !searchFilter ||
@@ -64,8 +68,17 @@ export const ChatWorkspaceView: React.FC = () => {
     t.id.toLowerCase().includes(searchFilter.toLowerCase())
   );
 
-  const currentThread = chatThreads.find(t => t.id === activeThreadId) || currentList[0] || chatThreads[0];
+  const currentThread =
+    institutionThreads.find(t => t.id === activeThreadId) ||
+    currentList[0] ||
+    institutionThreads[0];
   const messages = (currentThread && chatMessages[currentThread.id]) || [];
+
+  const canExtractTradeTicket =
+    activePersona.canTrade &&
+    activeInstitution.type !== 'REGULATOR' &&
+    activeInstitution.type !== 'FEDERAL_MDA' &&
+    activeInstitution.type !== 'STATE_MDA';
 
   // Profile data for wizard
   const selectedInstitution = INITIAL_INSTITUTIONS[targetInstId];
@@ -104,8 +117,10 @@ export const ChatWorkspaceView: React.FC = () => {
     if (!currentThread) return;
     endChatThread(currentThread.id, 'Formally concluded by participant');
     setIsEndChatConfirmOpen(false);
-    // Prompt term extraction upon session closure
-    setIsExtractorModalOpen(true);
+    // Prompt term extraction upon session closure only for trading desks
+    if (canExtractTradeTicket) {
+      setIsExtractorModalOpen(true);
+    }
   };
 
   return (
@@ -237,15 +252,17 @@ export const ChatWorkspaceView: React.FC = () => {
               </div>
 
               <div className="flex items-center space-x-2">
-                {/* AI TERM EXTRACTOR & TICKET BUTTON */}
-                <button
-                  onClick={() => setIsExtractorModalOpen(true)}
-                  className="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-[#05362a] border border-emerald-300 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
-                  title="Extract terms from chat transcript into editable trade ticket"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
-                  <span>Extract Trade Ticket</span>
-                </button>
+                {/* AI TERM EXTRACTOR & TICKET BUTTON (Trading Desks Only) */}
+                {canExtractTradeTicket && (
+                  <button
+                    onClick={() => setIsExtractorModalOpen(true)}
+                    className="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-[#05362a] border border-emerald-300 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                    title="Extract terms from chat transcript into editable trade ticket"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>Extract Trade Ticket</span>
+                  </button>
+                )}
 
                 {currentThread.status !== 'ENDED' && (
                   <>
@@ -296,13 +313,15 @@ export const ChatWorkspaceView: React.FC = () => {
                     This conversation was formally concluded on <strong className="font-mono text-slate-900">{currentThread.endedAt}</strong> by {currentThread.endedBy}. All historical records are permanently preserved.
                   </span>
                 </div>
-                <button
-                  onClick={() => setIsExtractorModalOpen(true)}
-                  className="px-3 py-1 bg-emerald-50 hover:bg-emerald-100 text-[#05362a] border border-emerald-300 rounded-lg text-xs font-bold cursor-pointer flex items-center gap-1 font-mono"
-                >
-                  <Sparkles className="w-3 h-3" />
-                  <span>Extract Ticket from History →</span>
-                </button>
+                {canExtractTradeTicket && (
+                  <button
+                    onClick={() => setIsExtractorModalOpen(true)}
+                    className="px-3 py-1 bg-emerald-50 hover:bg-emerald-100 text-[#05362a] border border-emerald-300 rounded-lg text-xs font-bold cursor-pointer flex items-center gap-1 font-mono"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    <span>Extract Ticket from History →</span>
+                  </button>
+                )}
               </div>
             )}
 
@@ -310,7 +329,14 @@ export const ChatWorkspaceView: React.FC = () => {
             <div className="flex-1 overflow-y-auto p-8 space-y-4 max-w-4xl mx-auto w-full">
               <div className="p-3.5 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl text-center text-xs text-emerald-950 flex items-center justify-center gap-2 shadow-2xs">
                 <ShieldCheck className="w-4 h-4 text-[#05362a]" />
-                <span>Mutual authenticated corridor active between {activeInstitution.displayName} and {currentThread.title.split('—')[0]}.</span>
+                <span>
+                  Mutual authenticated corridor active between {activeInstitution.displayName} and{' '}
+                  {INITIAL_INSTITUTIONS[
+                    currentThread.participantInstitutionIds.find(id => id !== activeInstitution.id) ||
+                      currentThread.targetInstitutionId ||
+                      activeInstitution.id
+                  ]?.displayName || currentThread.title.split('—')[0]}.
+                </span>
               </div>
 
               {messages.map((msg) => {

@@ -621,6 +621,24 @@ export const INITIAL_MARKET_QUOTES: MarketQuote[] = [
 
 export const INITIAL_CHAT_THREADS: ChatThread[] = [
   {
+    id: 'MSC-CHAT-10390',
+    title: 'Meridian Bank — Compliance & Regulatory Oversight',
+    type: 'DIRECT',
+    participantInstitutionIds: ['CBN', 'MERIDIAN_BANK'],
+    participantPersonaIds: ['david_obembe', 'amina_bello'],
+    targetInstitutionId: 'MERIDIAN_BANK',
+    targetDepartment: 'Compliance',
+    targetTeam: 'Regulatory Reporting',
+    targetPersonaId: 'amina_bello',
+    targetPersonaName: 'Amina Bello',
+    targetPersonaTitle: 'Chief Compliance & Institutional Authorizer',
+    lastMessageTime: '11:50 AM',
+    lastMessageText: 'Amina: Q3 prudential returns and ISO 20022 readiness attestation uploaded.',
+    unreadCount: { david_obembe: 0, amina_bello: 0 },
+    sourceContext: 'CBN Banking Supervision Prudential Review',
+    status: 'ACTIVE'
+  },
+  {
     id: 'MSC-CHAT-10382',
     title: 'Summit Bank — Fixed Income Dealing Desk',
     type: 'DIRECT',
@@ -697,6 +715,30 @@ export const INITIAL_CHAT_THREADS: ChatThread[] = [
 ];
 
 export const INITIAL_CHAT_MESSAGES: Record<string, ChatMessage[]> = {
+  'MSC-CHAT-10390': [
+    {
+      id: 'MSG-CBN-1',
+      threadId: 'MSC-CHAT-10390',
+      senderPersonaId: 'david_obembe',
+      senderName: 'David Obembe',
+      senderInstitution: 'Central Bank of Nigeria (CBN)',
+      senderDepartment: 'Banking Supervision',
+      timestamp: '11:40 AM',
+      text: 'Good morning Amina. Please confirm Meridian Bank’s ISO 20022 conformance attestation and Q3 liquidity ratio filing before 15:00 WAT.',
+      classification: 'CONFIDENTIAL'
+    },
+    {
+      id: 'MSG-CBN-2',
+      threadId: 'MSC-CHAT-10390',
+      senderPersonaId: 'amina_bello',
+      senderName: 'Amina Bello',
+      senderInstitution: 'Meridian Bank Plc',
+      senderDepartment: 'Compliance & Governance',
+      timestamp: '11:50 AM',
+      text: 'Good morning Director Obembe. Our Q3 prudential returns and ISO 20022 readiness attestation have been uploaded and sealed.',
+      classification: 'CONFIDENTIAL'
+    }
+  ],
   'MSC-CHAT-10382': [
     {
       id: 'MSG-C-1',
