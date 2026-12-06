@@ -50,6 +50,7 @@ import {
   InstitutionalTradingEngine,
   PostQuoteInput
 } from '../services/institutionalTradingEngine';
+import { tradingDatabase } from '../services/tradingDatabase';
 
 export interface NotificationToast {
   id: string;
@@ -202,6 +203,7 @@ interface InstitutionContextType {
   ) => EngineResult<InstitutionalTradeRecord>;
   getInstitutionTradeDetail: (tradeReference: string) => EngineResult<InstitutionTradeViewDTO>;
   refreshTradingBlotters: () => void;
+  resetTradingDatabase: () => void;
 
   // Governance & Admin Actions
   broadcastCircular: (circular: {
@@ -665,51 +667,19 @@ export const InstitutionProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [delegationsList, setDelegationsList] = useState<DelegatedAuthority[]>(INITIAL_DELEGATIONS);
   const [sensitiveRequestsList, setSensitiveRequestsList] = useState<SensitiveAccessRequest[]>(INITIAL_SENSITIVE_REQUESTS);
 
-  // Institutional Trading Engine (Server-style transactional store)
+  // Institutional Trading Engine (Persisted via tradingDatabase)
   const [tradingEngine] = useState<InstitutionalTradingEngine>(() => {
-    const seedQuotes: InternalFirmQuote[] = [
-      {
-        quoteId: 'QTE-884120',
-        postingInstitutionId: 'MERIDIAN_BANK',
-        postingInstitutionName: 'Meridian Bank Plc',
-        postingPersonaId: 'tunde_adebayo',
-        postingPersonaName: 'Tunde Adebayo',
-        instrument: 'FGN 2031 (12.40% 18-MAR-2031)',
-        instrumentName: 'Federal Government of Nigeria 7-Year Benchmark Bond',
-        category: 'FIXED_INCOME',
-        side: 'BID',
-        quantity: 1500000000,
-        quantityCurrency: 'NGN',
-        rateOrPrice: 18.42,
-        quoteConvention: '% Yield',
-        status: 'OPEN',
-        version: 1,
-        postedAt: '2026-08-30 10:15:00 WAT',
-        updatedAt: '2026-08-30 10:15:00 WAT'
-      },
-      {
-        quoteId: 'QTE-884121',
-        postingInstitutionId: 'SUMMIT_BANK',
-        postingInstitutionName: 'Summit Bank Plc',
-        postingPersonaId: 'ngozi_umeh',
-        postingPersonaName: 'Ngozi Umeh',
-        instrument: 'USD / NGN NAFEM Spot',
-        instrumentName: 'Nigerian Autonomous Foreign Exchange Market Spot',
-        category: 'FX',
-        side: 'OFFER',
-        quantity: 5000000,
-        quantityCurrency: 'USD',
-        rateOrPrice: 1585.0,
-        quoteConvention: 'NGN per 1 USD',
-        fxPair: 'USD / NGN',
-        rateQuotation: 'Quoted in NGN per 1 USD (Quantity in USD)',
-        status: 'OPEN',
-        version: 1,
-        postedAt: '2026-08-30 10:22:10 WAT',
-        updatedAt: '2026-08-30 10:22:10 WAT'
+    const quotes = tradingDatabase.loadQuotes();
+    const trades = tradingDatabase.loadTrades();
+    return new InstitutionalTradingEngine(
+      INITIAL_MARKET_QUOTES,
+      quotes,
+      trades,
+      (nextQuotes, nextTrades) => {
+        tradingDatabase.saveQuotes(nextQuotes);
+        tradingDatabase.saveTrades(nextTrades);
       }
-    ];
-    return new InstitutionalTradingEngine(INITIAL_MARKET_QUOTES, seedQuotes, []);
+    );
   });
   const [tradingRevision, setTradingRevision] = useState(0);
   const [selectedInstitutionTradeId, setSelectedInstitutionTradeId] = useState<string | null>(null);
@@ -2035,6 +2005,13 @@ export const InstitutionProvider: React.FC<{ children: React.ReactNode }> = ({ c
   // Institutional Trading Module Actions
   const refreshTradingBlotters = () => setTradingRevision(r => r + 1);
 
+  const resetTradingDatabase = () => {
+    const { quotes, trades } = tradingDatabase.reset();
+    tradingEngine.replaceAll(quotes, trades);
+    refreshTradingBlotters();
+    addNotification('Database Reset', 'Restored 10 sample community quotes in database.', 'INFO');
+  };
+
   const postFirmQuote = (input: PostQuoteInput): EngineResult<InternalFirmQuote> => {
     const res = tradingEngine.postFirmQuote(activeInstitution, activePersona, input);
     if (res.ok && res.data) {
@@ -2676,6 +2653,7 @@ export const InstitutionProvider: React.FC<{ children: React.ReactNode }> = ({ c
         acceptCommunityQuote,
         getInstitutionTradeDetail,
         refreshTradingBlotters,
+        resetTradingDatabase,
         broadcastCircular,
         acknowledgeNotice,
         submitDataFiling,

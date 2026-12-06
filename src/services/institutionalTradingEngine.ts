@@ -30,15 +30,24 @@ export class InstitutionalTradingEngine {
   private idempotencyResults = new Map<string, InstitutionalTradeRecord>();
   private dispatchedMessageKeys = new Set<string>();
   private availableInstruments: MarketQuote[] = [];
+  private onPersist?: (quotes: InternalFirmQuote[], trades: InstitutionalTradeRecord[]) => void;
 
   constructor(
     instruments: MarketQuote[],
     initialQuotes: InternalFirmQuote[] = [],
-    initialTrades: InstitutionalTradeRecord[] = []
+    initialTrades: InstitutionalTradeRecord[] = [],
+    onPersist?: (quotes: InternalFirmQuote[], trades: InstitutionalTradeRecord[]) => void
   ) {
     this.availableInstruments = instruments;
     this.quotes = [...initialQuotes];
     this.trades = [...initialTrades];
+    this.onPersist = onPersist;
+  }
+
+  public replaceAll(quotes: InternalFirmQuote[], trades: InstitutionalTradeRecord[]): void {
+    this.quotes = [...quotes];
+    this.trades = [...trades];
+    this.idempotencyResults.clear();
   }
 
   private nowWat(): string {
@@ -151,6 +160,7 @@ export class InstitutionalTradingEngine {
     };
 
     this.quotes = [quote, ...this.quotes];
+    this.onPersist?.(this.quotes, this.trades);
     return {
       ok: true,
       code: 'OK',
@@ -220,6 +230,7 @@ export class InstitutionalTradingEngine {
       cancelledAt: now
     };
     this.quotes[idx] = updated;
+    this.onPersist?.(this.quotes, this.trades);
 
     return {
       ok: true,
@@ -369,6 +380,7 @@ export class InstitutionalTradingEngine {
     };
 
     this.trades = [trade, ...this.trades];
+    this.onPersist?.(this.quotes, this.trades);
     if (idempotencyKey) {
       this.idempotencyResults.set(idempotencyKey, trade);
     }

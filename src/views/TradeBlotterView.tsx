@@ -11,16 +11,8 @@ import {
 import {
   DEFAULT_BLOTTER_COLUMNS,
   DEFAULT_VIEW_PRESETS,
-  normalizeCommunityQuote,
-  normalizeExchangeMessage,
-  normalizeRFQ,
-  normalizeTradeTicket
+  normalizeCommunityQuote
 } from '../services/blotterNormalizer';
-import {
-  generateSeedBlotterRows,
-  StreamEvent,
-  subscribeBlotterStream
-} from '../services/blotterStream';
 import { BlotterToolbar } from '../components/blotter/BlotterToolbar';
 import { BlotterGrid } from '../components/blotter/BlotterGrid';
 import { BlotterDetailsDrawer } from '../components/blotter/BlotterDetailsDrawer';
@@ -33,16 +25,14 @@ import {
 
 export const TradeBlotterView: React.FC = () => {
   const {
-    tradesList,
-    rfqsList,
-    exchangeMessages,
     communityQuotes,
     acceptCommunityQuote,
     cancelOwnFirmQuote,
+    resetTradingDatabase,
+    setActiveView,
     activeInstitutionId,
     activeInstitution,
     activePersona,
-    openComposer,
     openStepUpAuth,
     approveTradeSupervisor,
     confirmTradeCounterparty,
@@ -81,16 +71,10 @@ export const TradeBlotterView: React.FC = () => {
   const [globalSearch, setGlobalSearch] = useState('');
   const [columnFilters, setColumnFilters] = useState<Partial<Record<BlotterColumnId, string>>>({});
   const [quickFilters, setQuickFilters] = useState<string[]>([]);
-  const [sorting, setSorting] = useState<BlotterSortItem[]>([
-    { id: 'strategyDescription', desc: false }
-  ]);
+  const [sorting, setSorting] = useState<BlotterSortItem[]>([]);
   const [groupBy, setGroupBy] = useState<BlotterColumnId | null>(null);
   const [showHistory, setShowHistory] = useState<boolean>(true);
 
-  // Seeded + live stream market rows
-  const [marketRows, setMarketRows] = useState<BlotterRow[]>(() =>
-    generateSeedBlotterRows(500)
-  );
   const [streamStatus, setStreamStatus] = useState<StreamConnectionStatus>('CONNECTED');
   const [isLoading] = useState(false);
   const [streamError] = useState<string | null>(null);
@@ -107,8 +91,6 @@ export const TradeBlotterView: React.FC = () => {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const streamControlRef = useRef<ReturnType<typeof subscribeBlotterStream> | null>(null);
-  const marketIdsRef = useRef<string[]>([]);
 
   // Persist user views & column config
   useEffect(() => {
@@ -122,65 +104,10 @@ export const TradeBlotterView: React.FC = () => {
     }
   }, [views, activeViewId, columns, storageKey]);
 
-  // Normalize all live platform deals + merge with seeded market IOIs
+  // Pull Community Trade Blotter rows directly from the persisted database
   const allRows = useMemo(() => {
-    const communityRows = communityQuotes.map(normalizeCommunityQuote);
-    const tradeRows = tradesList.map(t => normalizeTradeTicket(t, activeInstitutionId));
-    const rfqRows = rfqsList.map(r => normalizeRFQ(r));
-    const exgRows = exchangeMessages.map(m => normalizeExchangeMessage(m));
-    return [...communityRows, ...tradeRows, ...rfqRows, ...exgRows, ...marketRows];
-  }, [communityQuotes, tradesList, rfqsList, exchangeMessages, marketRows, activeInstitutionId]);
-
-  useEffect(() => {
-    marketIdsRef.current = marketRows.map(r => r.id);
-  }, [marketRows]);
-
-  // Subscribe to real-time stream ticks
-  useEffect(() => {
-    const ctrl = subscribeBlotterStream(
-      () => marketIdsRef.current,
-      (events: StreamEvent[]) => {
-        const patchMap = new Map<string, Partial<BlotterRow>>();
-        events.forEach(ev => patchMap.set(ev.rowId, ev.patch));
-
-        setMarketRows(prev =>
-          prev.map(r => {
-            const p = patchMap.get(r.id);
-            if (!p) return r;
-            const nextBid =
-              r.bidPrice !== null && p.bidPxDelta !== undefined && p.bidPxDelta !== null
-                ? Number((r.bidPrice + p.bidPxDelta * 0.05).toFixed(3))
-                : r.bidPrice;
-            const nextAsk =
-              r.askPrice !== null && p.askPxDelta !== undefined && p.askPxDelta !== null
-                ? Number((r.askPrice + p.askPxDelta * 0.05).toFixed(3))
-                : r.askPrice;
-            return {
-              ...r,
-              ...p,
-              bidPrice: nextBid,
-              askPrice: nextAsk
-            };
-          })
-        );
-
-        // Clear flash markers after 600ms
-        setTimeout(() => {
-          setMarketRows(prev =>
-            prev.map(r =>
-              patchMap.has(r.id)
-                ? { ...r, _bidFlash: null, _askFlash: null, _refFlash: null }
-                : r
-            )
-          );
-        }, 600);
-      },
-      status => setStreamStatus(status)
-    );
-
-    streamControlRef.current = ctrl;
-    return () => ctrl.disconnect();
-  }, []);
+    return communityQuotes.map(normalizeCommunityQuote);
+  }, [communityQuotes]);
 
   // Apply filters & sorting
   const filteredAndSortedRows = useMemo(() => {
@@ -412,14 +339,13 @@ export const TradeBlotterView: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [filteredAndSortedRows, selectedRowId, selectedRow]);
 
-  // Wire Respond / Replace / Cancel actions to real InstitutionContext & live market rows
+  // Wire Respond / Replace / Cancel actions to real InstitutionContext & persisted DB
   const handleConfirmRespond = (
     row: BlotterRow,
     yieldOrPx: number,
-    size: number,
-    notes: string
+    _size: number,
+    _notes: string
   ) => {
-    const nowTime = new Date().toTimeString().slice(0, 8);
     if (row.source === 'COMMUNITY_QUOTE') {
       const idempKey = `EXEC-${row.sourceId}-${activeInstitutionId}-${Date.now()}`;
       acceptCommunityQuote(row.sourceId, idempKey, row.quoteVersion);
@@ -429,29 +355,6 @@ export const TradeBlotterView: React.FC = () => {
       submitRFQQuote(row.sourceId, yieldOrPx, Number((100 - (yieldOrPx - 18) * 1.4).toFixed(3)));
     } else if (row.source === 'EXCHANGE_MSG') {
       authorizeExchangeMessage(row.sourceId);
-    } else {
-      setMarketRows(prev =>
-        prev.map(r =>
-          r.id === row.id
-            ? {
-                ...r,
-                status: 'Traded',
-                lastUpdateTime: nowTime,
-                refPrice: yieldOrPx,
-                instructions: `Responded (${notes})`,
-                timeline: [
-                  ...r.timeline,
-                  {
-                    timestamp: `${nowTime} WAT`,
-                    actor: activePersona.name,
-                    status: 'Traded',
-                    action: `Responded @ ${yieldOrPx} for ${(size / 1e6).toFixed(0)}M`
-                  }
-                ]
-              }
-            : r
-        )
-      );
     }
   };
 
@@ -461,38 +364,12 @@ export const TradeBlotterView: React.FC = () => {
     newAmountNgn: number,
     reason: string
   ) => {
-    const nowTime = new Date().toTimeString().slice(0, 8);
     if (row.source === 'TRADE_TICKET') {
       proposeTradeAmendment(row.sourceId, newYieldOrPx, newAmountNgn, row.settlementDate, reason);
-    } else {
-      setMarketRows(prev =>
-        prev.map(r =>
-          r.id === row.id
-            ? {
-                ...r,
-                status: 'Replaced',
-                lastUpdateTime: nowTime,
-                bidPrice: newYieldOrPx,
-                notionalNgn: newAmountNgn,
-                instructions: `Replaced: ${reason}`,
-                timeline: [
-                  ...r.timeline,
-                  {
-                    timestamp: `${nowTime} WAT`,
-                    actor: activePersona.name,
-                    status: 'Replaced',
-                    action: `Replaced to Px ${newYieldOrPx} • Reason: ${reason}`
-                  }
-                ]
-              }
-            : r
-        )
-      );
     }
   };
 
   const handleConfirmCancel = (row: BlotterRow, reason: string) => {
-    const nowTime = new Date().toTimeString().slice(0, 8);
     if (row.source === 'COMMUNITY_QUOTE') {
       cancelOwnFirmQuote(row.sourceId);
     } else if (row.source === 'TRADE_TICKET') {
@@ -501,28 +378,6 @@ export const TradeBlotterView: React.FC = () => {
       cancelRFQ(row.sourceId, reason);
     } else if (row.source === 'EXCHANGE_MSG') {
       rejectExchangeMessage(row.sourceId, reason);
-    } else {
-      setMarketRows(prev =>
-        prev.map(r =>
-          r.id === row.id
-            ? {
-                ...r,
-                status: 'Cancelled',
-                lastUpdateTime: nowTime,
-                instructions: `Cancelled: ${reason}`,
-                timeline: [
-                  ...r.timeline,
-                  {
-                    timestamp: `${nowTime} WAT`,
-                    actor: activePersona.name,
-                    status: 'Cancelled',
-                    action: `Cancelled: ${reason}`
-                  }
-                ]
-              }
-            : r
-        )
-      );
     }
   };
 
@@ -562,12 +417,11 @@ export const TradeBlotterView: React.FC = () => {
         onSelectView={handleSelectView}
         onOpenSaveView={() => setIsSaveViewOpen(true)}
         streamStatus={streamStatus}
-        onTogglePause={() => {
-          if (streamStatus === 'CONNECTED') streamControlRef.current?.pause();
-          else streamControlRef.current?.resume();
-        }}
-        onReconnect={() => streamControlRef.current?.reconnect()}
-        onSimulateDisconnect={() => streamControlRef.current?.disconnect()}
+        onTogglePause={() =>
+          setStreamStatus(s => (s === 'CONNECTED' ? 'PAUSED' : 'CONNECTED'))
+        }
+        onReconnect={() => setStreamStatus('CONNECTED')}
+        onSimulateDisconnect={() => setStreamStatus('DISCONNECTED')}
         stats={stats}
         globalSearch={globalSearch}
         onGlobalSearchChange={setGlobalSearch}
@@ -603,7 +457,7 @@ export const TradeBlotterView: React.FC = () => {
         canApprove={activePersona.canApproveTrades}
         onActionCancel={() => selectedRow && setActionModal({ mode: 'CANCEL', row: selectedRow })}
         onActionReplace={() => selectedRow && setActionModal({ mode: 'REPLACE', row: selectedRow })}
-        onActionTicket={() => openComposer('trade')}
+        onActionTicket={() => setActiveView('trade_entry')}
         onOpenColumnConfig={() => setIsColumnConfigOpen(true)}
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
         onExportCsv={handleExportCsv}
@@ -634,7 +488,7 @@ export const TradeBlotterView: React.FC = () => {
         isLoading={isLoading}
         error={streamError}
         streamStatus={streamStatus}
-        onReconnect={() => streamControlRef.current?.reconnect()}
+        onReconnect={() => setStreamStatus('CONNECTED')}
         onClearFilters={() => {
           setGlobalSearch('');
           setColumnFilters({});
@@ -692,9 +546,14 @@ export const TradeBlotterView: React.FC = () => {
         commands={[
           {
             id: 'new_ticket',
-            label: 'Create New Trade Ticket',
+            label: 'Post New Firm Quote (Trade Entry)',
             shortcut: 'TICKET',
-            action: () => openComposer('trade')
+            action: () => setActiveView('trade_entry')
+          },
+          {
+            id: 'reset_db',
+            label: 'Reset Database to 10 Sample Quotes',
+            action: resetTradingDatabase
           },
           {
             id: 'toggle_theme',
