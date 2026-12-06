@@ -32,13 +32,29 @@ export const CaseManagementView: React.FC = () => {
     activeInstitution
   } = useInstitution();
 
-  const institutionCases = casesList.filter(
-    c =>
+  const [caseScope, setCaseScope] = useState<'INSTITUTION' | 'MINE'>('INSTITUTION');
+
+  const institutionCases = casesList.filter(c => {
+    const isParty =
       c.originatingInstitutionId === activeInstitution.id ||
-      c.receivingInstitutionId === activeInstitution.id
-  );
+      c.receivingInstitutionId === activeInstitution.id;
+    if (!isParty) return false;
+    if (caseScope === 'MINE') {
+      return (
+        c.originatingPersonaId === activePersona.id ||
+        c.assignedPersonaId === activePersona.id
+      );
+    }
+    return true;
+  });
 
   const [selectedCaseId, setSelectedCaseId] = useState<string>(institutionCases[0]?.id || '');
+
+  React.useEffect(() => {
+    if (!institutionCases.some(c => c.id === selectedCaseId)) {
+      setSelectedCaseId(institutionCases[0]?.id || '');
+    }
+  }, [activeInstitution.id, activePersona.id, caseScope, institutionCases, selectedCaseId]);
   const [resolutionText, setResolutionText] = useState('');
   const [refundNgn, setRefundNgn] = useState('1200000');
   const [isProposingResolution, setIsProposingResolution] = useState(false);
@@ -64,17 +80,40 @@ export const CaseManagementView: React.FC = () => {
     <div className="h-full flex overflow-hidden bg-[#f8fafc] text-slate-900">
       {/* Left: Cases List */}
       <div className="w-96 bg-white border-r border-slate-200 flex flex-col h-full shrink-0">
-        <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-          <div>
-            <h2 className="font-extrabold text-base text-slate-900">Case Management</h2>
-            <p className="text-xs text-slate-500">Bilateral operational tracking</p>
+        <div className="p-5 border-b border-slate-100 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-extrabold text-base text-slate-900">Disputes &amp; Cases</h2>
+              <p className="text-xs text-slate-500">{activeInstitution.displayName} • Bilateral tracking</p>
+            </div>
+            <button
+              onClick={() => openComposer('case')}
+              className="px-3 py-1.5 bg-[#05362a] hover:bg-emerald-900 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer"
+            >
+              + Open Case
+            </button>
           </div>
-          <button
-            onClick={() => openComposer('case')}
-            className="px-3 py-1.5 bg-[#05362a] hover:bg-emerald-900 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer"
-          >
-            + Open Case
-          </button>
+
+          <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl text-[11px] font-bold">
+            <button
+              type="button"
+              onClick={() => setCaseScope('INSTITUTION')}
+              className={`py-1.5 rounded-lg cursor-pointer transition ${
+                caseScope === 'INSTITUTION' ? 'bg-white text-slate-950 shadow-2xs' : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              All Institution
+            </button>
+            <button
+              type="button"
+              onClick={() => setCaseScope('MINE')}
+              className={`py-1.5 rounded-lg cursor-pointer transition ${
+                caseScope === 'MINE' ? 'bg-white text-slate-950 shadow-2xs' : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              Assigned to Me
+            </button>
+          </div>
         </div>
 
         <div className="overflow-y-auto flex-1 divide-y divide-slate-100">

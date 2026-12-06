@@ -96,6 +96,27 @@ export const UniversalComposerModal: React.FC = () => {
 
   if (!isComposerOpen) return null;
 
+  const isCaseOnlyMode = composerDefaultType === 'case';
+  const isMdaOrRegulator =
+    activeInstitution.type === 'REGULATOR' ||
+    activeInstitution.type === 'FEDERAL_MDA' ||
+    activeInstitution.type === 'STATE_MDA';
+  const canAccess = (service: typeof activeInstitution.enabledServices[number]) =>
+    activeInstitution.enabledServices.includes(service) &&
+    activePersona.allowedServices.includes(service);
+
+  const availableTabs = (
+    [
+      { id: 'message', label: 'Message', allowed: true },
+      { id: 'domestic', label: '🇳🇬 Domestic Transfer', allowed: canAccess('exchange') },
+      { id: 'chat', label: 'Chat', allowed: canAccess('chat') },
+      { id: 'case', label: 'Case', allowed: canAccess('cases') },
+      { id: 'trade', label: 'Trade Ticket', allowed: !isMdaOrRegulator && activePersona.canTrade && canAccess('blotter') },
+      { id: 'rfq', label: 'RFQ', allowed: !isMdaOrRegulator && activePersona.canTrade && canAccess('rfqs') },
+      { id: 'correspondence', label: 'Correspondence', allowed: canAccess('correspondence') }
+    ] as const
+  ).filter(t => t.allowed);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -208,8 +229,14 @@ export const UniversalComposerModal: React.FC = () => {
               <Plus className="w-4 h-4 stroke-[3]" />
             </div>
             <div>
-              <h3 className="font-extrabold text-base text-slate-950">New Institutional Action / Mandate</h3>
-              <p className="text-xs text-slate-500">Initiate sovereign communication or transaction</p>
+              <h3 className="font-extrabold text-base text-slate-950">
+                {isCaseOnlyMode ? 'Open Bilateral Dispute / Case' : 'New Institutional Action / Mandate'}
+              </h3>
+              <p className="text-xs text-slate-500">
+                {isCaseOnlyMode
+                  ? 'Log a formal dispute or reconciliation case with a counterparty institution'
+                  : 'Initiate sovereign communication or transaction'}
+              </p>
             </div>
           </div>
           <button
@@ -220,30 +247,24 @@ export const UniversalComposerModal: React.FC = () => {
           </button>
         </div>
 
-        {/* Object Selector Tabs */}
-        <div className="flex bg-slate-50 p-1.5 border-b border-slate-200 text-xs font-semibold gap-1">
-          {[
-            { id: 'message', label: 'Message' },
-            { id: 'domestic', label: '🇳🇬 Domestic Transfer' },
-            { id: 'chat', label: 'Chat' },
-            { id: 'case', label: 'Case' },
-            { id: 'trade', label: 'Trade Ticket' },
-            { id: 'rfq', label: 'RFQ' },
-            { id: 'correspondence', label: 'Correspondence' }
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`flex-1 py-2 rounded-xl text-center transition cursor-pointer text-[11px] ${
-                activeTab === tab.id
-                  ? 'bg-white text-slate-950 font-bold shadow-xs border border-slate-200/80'
-                  : 'text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        {/* Object Selector Tabs (Hidden when opened strictly for Open Case) */}
+        {!isCaseOnlyMode && (
+          <div className="flex bg-slate-50 p-1.5 border-b border-slate-200 text-xs font-semibold gap-1">
+            {availableTabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as any)}
+                className={`flex-1 py-2 rounded-xl text-center transition cursor-pointer text-[11px] ${
+                  activeTab === tab.id
+                    ? 'bg-white text-slate-950 font-bold shadow-xs border border-slate-200/80'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Dynamic Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
