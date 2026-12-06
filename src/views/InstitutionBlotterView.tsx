@@ -9,7 +9,8 @@ import {
   ShieldCheck,
   X,
   ArrowRight,
-  FileText
+  FileText,
+  Download
 } from 'lucide-react';
 
 export const InstitutionBlotterView: React.FC = () => {
@@ -52,6 +53,58 @@ export const InstitutionBlotterView: React.FC = () => {
   const detailTrade: InstitutionTradeViewDTO | null =
     activeDetailResult?.ok && activeDetailResult.data ? activeDetailResult.data : null;
 
+  const handleDownloadCsv = () => {
+    const headers = [
+      'Trade Reference',
+      'Quote ID',
+      'Direction',
+      'Instrument',
+      'FX Pair',
+      'Counterparty Institution',
+      'Quantity',
+      'Currency',
+      'Executed Rate',
+      'Quote Convention',
+      'Execution Time',
+      'Execution Date',
+      'Settlement Status'
+    ];
+
+    const escapeCell = (val: unknown) => {
+      const str = val === null || val === undefined ? '' : String(val);
+      return `"${str.replace(/"/g, '""')}"`;
+    };
+
+    const rows = filteredTrades.map(t =>
+      [
+        t.tradeReference,
+        t.quoteId,
+        t.direction,
+        t.instrument,
+        t.fxPair || '',
+        t.counterpartyInstitutionName,
+        t.quantity,
+        t.quantityCurrency,
+        t.executedRate,
+        t.quoteConvention,
+        t.executedAt,
+        t.executedDate,
+        t.settlementStatus
+      ]
+        .map(escapeCell)
+        .join(',')
+    );
+
+    const csv = [headers.map(escapeCell).join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `institution_blotter_${activeInstitution.code}_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="p-8 space-y-6 text-slate-900 max-w-7xl mx-auto">
       {/* Header */}
@@ -69,14 +122,26 @@ export const InstitutionBlotterView: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setActiveView('community_blotter')}
-          className="px-4 py-2.5 bg-[#10b981] hover:bg-[#059669] text-slate-950 font-bold text-xs rounded-xl shadow transition cursor-pointer flex items-center gap-2"
-        >
-          <span>Back to Community Blotter</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            disabled={filteredTrades.length === 0}
+            onClick={handleDownloadCsv}
+            className="px-4 py-2.5 bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white font-bold text-xs rounded-xl border border-white/20 transition cursor-pointer disabled:cursor-not-allowed flex items-center gap-2"
+          >
+            <Download className="w-4 h-4" />
+            <span>Download CSV ({filteredTrades.length})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveView('blotter')}
+            className="px-4 py-2.5 bg-[#10b981] hover:bg-[#059669] text-slate-950 font-bold text-xs rounded-xl shadow transition cursor-pointer flex items-center gap-2"
+          >
+            <span>Back to Community Blotter</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Search & Filters */}
